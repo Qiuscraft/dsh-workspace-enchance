@@ -239,8 +239,8 @@ window.__ModuleLoader__.load({
   align-items: center;
   gap: 8px;
   box-sizing: border-box;
-  min-height: 28px;
-  padding: 4px 8px 2px 11px;
+  height: 36px;
+  padding: 0 8px 0 11px;
   color: var(--dsw-alias-label-tertiary);
   font-size: 14px;
   font-weight: 400;
