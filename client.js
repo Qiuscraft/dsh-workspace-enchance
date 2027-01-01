@@ -12,6 +12,8 @@ window.__ModuleLoader__.load({
     const h = React.createElement;
     const NS = 'workspaceEnhance';
     const VIEW_KEY = 'dsh-workspace-enchance:sidebar-view';
+    const VIEW_OPTIONS_KEY = 'dsh-workspace-enchance:view-options';
+    const DEFAULT_VIEW_OPTIONS = { layout: 'grouped', sort: 'attention' };
     const DAY_MS = 24 * 60 * 60 * 1000;
 
     const zh = {
@@ -23,6 +25,11 @@ window.__ModuleLoader__.load({
       'section.recent': '24 小时内',
       'badge': '{count} 个会话需要处理',
       'row.actions': '会话“{name}”的操作',
+      'viewOptions': '视图选项',
+      'viewOptions.grouped': '分组显示',
+      'viewOptions.flat': '不分组',
+      'viewOptions.attentionFirst': '需要处理优先',
+      'viewOptions.recentFirst': '最新活动优先',
       'loading': '正在加载会话…',
       'empty.title': '最近没有需要关注的会话',
       'empty.body': '未读、执行中和 24 小时内聊过的会话会显示在这里。',
@@ -55,6 +62,11 @@ window.__ModuleLoader__.load({
       'section.recent': 'Last 24 hours',
       'badge': '{count} sessions need attention',
       'row.actions': 'Actions for session “{name}”',
+      'viewOptions': 'View options',
+      'viewOptions.grouped': 'Group sections',
+      'viewOptions.flat': 'No grouping',
+      'viewOptions.attentionFirst': 'Attention first',
+      'viewOptions.recentFirst': 'Latest activity first',
       'loading': 'Loading sessions…',
       'empty.title': 'Nothing needs attention right now',
       'empty.body': 'Unread, running, and sessions active in the last 24 hours appear here.',
@@ -159,14 +171,21 @@ window.__ModuleLoader__.load({
   font-weight: 400;
   line-height: 16px;
 }
-.dsh-recent-search {
+.dsh-recent-headeractions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.dsh-recent-hbutton {
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
   width: 28px;
   height: 28px;
-  margin: 0 0 0 auto;
+  margin: 0;
   padding: 0;
   border: 0;
   border-radius: var(--dsw-radius-sm, 6px);
@@ -174,10 +193,10 @@ window.__ModuleLoader__.load({
   color: var(--dsw-alias-label-secondary);
   cursor: pointer;
 }
-.dsh-recent-search:hover {
+.dsh-recent-hbutton:hover {
   background: var(--dsw-alias-interactive-bg-hover, color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent));
 }
-.dsh-recent-search:focus-visible {
+.dsh-recent-hbutton:focus-visible {
   outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-alias-state-business-primary);
   outline-offset: -2px;
 }
@@ -485,6 +504,18 @@ window.__ModuleLoader__.load({
       }
     }
 
+    function compareAttention(a, b) {
+      if (a.pending || b.pending) {
+        if (Boolean(a.pending) !== Boolean(b.pending)) return a.pending ? -1 : 1;
+        const pa = pendingRank(a.pending);
+        const pb = pendingRank(b.pending);
+        if (pa !== pb) return pa - pb;
+      }
+      if (a.running !== b.running) return a.running ? -1 : 1;
+      if (a.unread !== b.unread) return a.unread ? -1 : 1;
+      return b.updatedAt - a.updatedAt;
+    }
+
     // Build the cross-workspace rows from shared snapshots. Hidden rows follow
     // the same rules as the built-in Workspace browser: no subagent/side rows,
     // no archived rows, and no blank rows unless they carry real activity.
@@ -535,22 +566,31 @@ window.__ModuleLoader__.load({
           selected: sessionId === currentId,
         });
       }
-      const byPriority = (a, b) => {
-        if (a.pending || b.pending) {
-          if (Boolean(a.pending) !== Boolean(b.pending)) return a.pending ? -1 : 1;
-          const pa = pendingRank(a.pending);
-          const pb = pendingRank(b.pending);
-          if (pa !== pb) return pa - pb;
-        }
-        if (a.running !== b.running) return a.running ? -1 : 1;
-        if (a.unread !== b.unread) return a.unread ? -1 : 1;
-        return b.updatedAt - a.updatedAt;
-      };
-      const attentionRows = entries.filter(entry => entry.attention).sort(byPriority);
+      const attentionRows = entries.filter(entry => entry.attention).sort(compareAttention);
       const recentRows = entries
         .filter(entry => !entry.attention)
         .sort((a, b) => b.updatedAt - a.updatedAt);
       return { attention: attentionRows, recent: recentRows };
+    }
+
+    function sortEntries(rows, sort) {
+      return [...rows].sort(sort === 'recent'
+        ? (a, b) => b.updatedAt - a.updatedAt
+        : compareAttention);
+    }
+
+    function arrangeRecent(grouped, options) {
+      if (options.layout === 'flat') {
+        return [{
+          key: 'all',
+          titleKey: null,
+          rows: sortEntries([...grouped.attention, ...grouped.recent], options.sort),
+        }];
+      }
+      return [
+        { key: 'attention', titleKey: 'section.attention', rows: sortEntries(grouped.attention, options.sort) },
+        { key: 'recent', titleKey: 'section.recent', rows: sortEntries(grouped.recent, options.sort) },
+      ].filter(section => section.rows.length > 0);
     }
 
     function relativeTime(now, then, t) {
@@ -591,6 +631,47 @@ window.__ModuleLoader__.load({
       }
     }
 
+    function readViewOptions() {
+      try {
+        const raw = window.localStorage.getItem(VIEW_OPTIONS_KEY);
+        if (!raw) return DEFAULT_VIEW_OPTIONS;
+        const stored = JSON.parse(raw);
+        return {
+          layout: stored?.layout === 'flat' ? 'flat' : 'grouped',
+          sort: stored?.sort === 'recent' ? 'recent' : 'attention',
+        };
+      } catch {
+        return DEFAULT_VIEW_OPTIONS;
+      }
+    }
+
+    function writeViewOptions(options) {
+      try {
+        window.localStorage.setItem(VIEW_OPTIONS_KEY, JSON.stringify(options));
+      } catch {
+        // Storage may be unavailable; the in-memory view still updates.
+      }
+    }
+
+    function createViewOptionsStore() {
+      let snapshot = readViewOptions();
+      const listeners = new Set();
+      return {
+        getSnapshot: () => snapshot,
+        subscribe: (listener) => {
+          listeners.add(listener);
+          return () => { listeners.delete(listener); };
+        },
+        set: (patch) => {
+          const next = { ...snapshot, ...patch };
+          if (next.layout === snapshot.layout && next.sort === snapshot.sort) return;
+          snapshot = next;
+          writeViewOptions(next);
+          for (const listener of [...listeners]) listener();
+        },
+      };
+    }
+
     function ClockGlyph({ size }) {
       return h('svg', {
         viewBox: '0 0 24 24',
@@ -621,6 +702,49 @@ window.__ModuleLoader__.load({
       },
       h('circle', { cx: 10.8, cy: 10.8, r: 6.8 }),
       h('path', { d: 'm16 16 4.2 4.2' }));
+    }
+
+    function SlidersGlyph({ size }) {
+      return h('svg', {
+        viewBox: '0 0 24 24',
+        width: size,
+        height: size,
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: 1.8,
+        strokeLinecap: 'round',
+        'aria-hidden': true,
+      },
+      h('path', { d: 'M4 8h8' }),
+      h('circle', { cx: 14, cy: 8, r: 2 }),
+      h('path', { d: 'M16 8h4' }),
+      h('path', { d: 'M4 16h4' }),
+      h('circle', { cx: 10, cy: 16, r: 2 }),
+      h('path', { d: 'M12 16h8' }));
+    }
+
+    function CheckGlyph() {
+      return h('svg', {
+        viewBox: '0 0 24 24',
+        width: 16,
+        height: 16,
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: 1.9,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        'aria-hidden': true,
+      }, h('path', { d: 'm5 12.5 4.2 4.2L19 7' }));
+    }
+
+    function BlankGlyph() {
+      return h('svg', {
+        viewBox: '0 0 24 24',
+        width: 16,
+        height: 16,
+        fill: 'none',
+        'aria-hidden': true,
+      });
     }
 
     function Signal({ entry }) {
@@ -715,10 +839,11 @@ window.__ModuleLoader__.load({
       title, rows, now, t, open, renderFactorySlot, renderSlot, useContextMenu, useContextMenuOpener,
     }) {
       if (rows.length === 0) return null;
-      return h('section', { className: 'dsh-recent-group', 'aria-label': title },
-        h('div', { className: 'dsh-recent-group-head' },
+      const label = title || t('tabs.recent');
+      return h('section', { className: 'dsh-recent-group', 'aria-label': label },
+        title && h('div', { className: 'dsh-recent-group-head' },
           h('span', null, title)),
-        h('ul', { className: 'dsh-recent-rowlist', role: 'tree', 'aria-label': title },
+        h('ul', { className: 'dsh-recent-rowlist', role: 'tree', 'aria-label': label },
           rows.map(entry => h(RecentRow, {
             key: entry.id, entry, now, t, open, renderFactorySlot, renderSlot, useContextMenu, useContextMenuOpener,
           }))));
@@ -726,12 +851,13 @@ window.__ModuleLoader__.load({
 
     function RecentList({
       useSessions, useWorkspaces, useSessionStatus, usePanelInfo, open, t,
-      renderFactorySlot, renderSlot, useContextMenu, useContextMenuOpener,
+      renderFactorySlot, renderSlot, useContextMenu, useContextMenuOpener, prefs,
     }) {
       const list = useSessions(state => state);
       const workspaces = useWorkspaces(state => state);
       const statuses = useSessionStatus(state => state);
       const showCurrent = usePanelInfo(info => info.activePanelId === null);
+      const options = React.useSyncExternalStore(prefs.subscribe, prefs.getSnapshot, prefs.getSnapshot);
       const [now, setNow] = React.useState(() => Date.now());
 
       React.useEffect(() => {
@@ -744,7 +870,11 @@ window.__ModuleLoader__.load({
         () => collect(list, workspaces, statuses, now, defaultWorkspaceName, showCurrent),
         [list, workspaces, statuses, now, defaultWorkspaceName, showCurrent],
       );
-      const empty = grouped.attention.length === 0 && grouped.recent.length === 0;
+      const sections = React.useMemo(
+        () => arrangeRecent(grouped, options),
+        [grouped, options],
+      );
+      const empty = sections.every(section => section.rows.length === 0);
       if (empty) {
         return h('div', { className: 'dsh-recent-scontent dsh-recent-scontent-state' },
           list.phase === 'pending'
@@ -755,14 +885,13 @@ window.__ModuleLoader__.load({
               h('p', null, t('empty.body'))));
       }
       return h('div', { className: 'dsh-recent-scontent' },
-        h(RecentGroup, {
-          title: t('section.attention'), rows: grouped.attention, now, t, open,
+        sections.map(section => h(RecentGroup, {
+          key: section.key,
+          title: section.titleKey ? t(section.titleKey) : null,
+          rows: section.rows,
+          now, t, open,
           renderFactorySlot, renderSlot, useContextMenu, useContextMenuOpener,
-        }),
-        h(RecentGroup, {
-          title: t('section.recent'), rows: grouped.recent, now, t, open,
-          renderFactorySlot, renderSlot, useContextMenu, useContextMenuOpener,
-        }));
+        })));
     }
 
     function AttentionBadge({ useSessions, useWorkspaces, useSessionStatus, t }) {
@@ -797,7 +926,7 @@ window.__ModuleLoader__.load({
     // The wrapper keeps the shipped WorkspaceBrowser mounted for the Workspaces
     // view and calls it with the same injected props. The Recent view is a
     // compact list in the same sidebar scroller, with no standalone page.
-    function makeWorkspaceSidebar(Original, locale) {
+    function makeWorkspaceSidebar(Original, locale, viewMenu) {
       return function WorkspaceWithRecent(props) {
         const t = useRecentLocale(locale);
         const [view, setView] = React.useState(readView);
@@ -806,6 +935,11 @@ window.__ModuleLoader__.load({
         const workspacesTabRef = React.useRef(null);
         const baseId = React.useId();
         const [pendingSearch, setPendingSearch] = React.useState(false);
+        const viewMenuOpener = React.useId();
+        const activeMenuOpener = React.useSyncExternalStore(
+          viewMenu.subscribe, viewMenu.getSnapshot, viewMenu.getSnapshot,
+        );
+        const viewMenuOpen = activeMenuOpener === viewMenuOpener;
 
         React.useEffect(() => {
           if (!pendingSearch || view !== 'workspaces' || !props.wide) return undefined;
@@ -825,6 +959,10 @@ window.__ModuleLoader__.load({
         const openSearch = () => {
           setPendingSearch(true);
           selectView('workspaces');
+        };
+        const openViewOptions = (event) => {
+          const rect = event.currentTarget.getBoundingClientRect();
+          viewMenu.toggle(viewMenuOpener, { x: rect.left, y: rect.bottom });
         };
         const onTabKeyDown = (event) => {
           let next;
@@ -873,13 +1011,23 @@ window.__ModuleLoader__.load({
               t,
             })])),
           h('button', tabProps(workspacesTabId, view === 'workspaces', workspacesTabRef, t('tabs.workspaces')))),
-          view === 'recent' && h('button', {
-            type: 'button',
-            className: 'dsh-recent-search',
-            'aria-label': t('search'),
-            title: t('search'),
-            onClick: openSearch,
-          }, h(SearchGlyph, { size: 15 }))),
+          view === 'recent' && h('div', { className: 'dsh-recent-headeractions' },
+            h('button', {
+              type: 'button',
+              className: 'dsh-recent-hbutton',
+              'aria-label': t('search'),
+              title: t('search'),
+              onClick: openSearch,
+            }, h(SearchGlyph, { size: 14 })),
+            h('button', {
+              type: 'button',
+              className: 'dsh-recent-hbutton',
+              'aria-label': t('viewOptions'),
+              title: t('viewOptions'),
+              'aria-haspopup': 'menu',
+              'aria-expanded': viewMenuOpen,
+              onClick: openViewOptions,
+            }, h(SlidersGlyph, { size: 16 })))),
           view === 'recent'
             ? h('div', {
               className: 'dsh-recent-scroll',
@@ -898,6 +1046,7 @@ window.__ModuleLoader__.load({
               renderSlot: props.renderSlot,
               useContextMenu: props.useContextMenu,
               useContextMenuOpener: props.useContextMenuOpener,
+              prefs: viewMenu.prefs,
               t,
             }))
             : h('div', {
@@ -910,10 +1059,64 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots', 'locale'],
+      inject: ['slots', 'locale', 'contextMenus'],
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'workspace-enhance: dictionaries');
         const locale = makeLocale(ctx.locale);
+        const t = ctx.locale.bind(NS);
+        const prefs = createViewOptionsStore();
+        const mark = selected => ({ key: selected ? 'recent-check' : 'recent-blank' });
+        const viewTarget = { kind: 'recentView', value: {} };
+        const viewMenu = {
+          prefs,
+          subscribe: listener => ctx.contextMenus.opener.subscribe(listener),
+          getSnapshot: () => ctx.contextMenus.opener.getSnapshot(),
+          toggle(opener, point) {
+            if (ctx.contextMenus.opener.getSnapshot() === opener) ctx.contextMenus.close();
+            else ctx.contextMenus.open(viewTarget, point, { opener });
+          },
+        };
+
+        ctx.effect(() => ctx.contextMenus.register({
+          id: 'recent-view-options',
+          target: 'recentView',
+          order: 0,
+          resolve: () => {
+            const current = prefs.getSnapshot();
+            return [
+              {
+                id: 'grouped',
+                label: t('viewOptions.grouped'),
+                icon: mark(current.layout === 'grouped'),
+                run: () => prefs.set({ layout: 'grouped' }),
+              },
+              {
+                id: 'flat',
+                label: t('viewOptions.flat'),
+                icon: mark(current.layout === 'flat'),
+                run: () => prefs.set({ layout: 'flat' }),
+              },
+              {
+                id: 'attention-first',
+                label: t('viewOptions.attentionFirst'),
+                icon: mark(current.sort === 'attention'),
+                separatorBefore: true,
+                run: () => prefs.set({ sort: 'attention' }),
+              },
+              {
+                id: 'recent-first',
+                label: t('viewOptions.recentFirst'),
+                icon: mark(current.sort === 'recent'),
+                run: () => prefs.set({ sort: 'recent' }),
+              },
+            ];
+          },
+        }), 'workspace-enhance: recent view options');
+
+        ctx.slots.inject('contextMenu.icon', function* () {
+          yield ctx.slots.register({ name: 'contextMenu.icon', key: 'recent-check' }, CheckGlyph);
+          yield ctx.slots.register({ name: 'contextMenu.icon', key: 'recent-blank' }, BlankGlyph);
+        });
 
         // Replace the shipped occupant's component in place so its registration
         // keeps its child-slot declarations, store, inject face, locale, and
@@ -938,7 +1141,7 @@ window.__ModuleLoader__.load({
             }
             originalEntry = original;
             originalComponent = original.component;
-            wrapped = makeWorkspaceSidebar(originalComponent, locale);
+            wrapped = makeWorkspaceSidebar(originalComponent, locale, viewMenu);
             original.component = wrapped;
           };
 

@@ -8,7 +8,7 @@ const marker = '    return {\n      inject:';
 assert.ok(source.includes(marker), 'client factory return marker is missing');
 const instrumented = source.replace(
   marker,
-  '    globalThis.__recentTest = { collect, pendingKey, pendingLabelKey, pendingCompactKey, signalKind, relativeTime };\n' + marker,
+  '    globalThis.__recentTest = { collect, pendingKey, pendingLabelKey, pendingCompactKey, signalKind, relativeTime, arrangeRecent };\n' + marker,
 );
 
 let factory;
@@ -23,7 +23,7 @@ const sandbox = {
 };
 vm.runInNewContext(instrumented, sandbox);
 factory(() => ({}));
-const { collect, pendingKey, pendingCompactKey, signalKind, relativeTime } = sandbox.__recentTest;
+const { collect, pendingKey, pendingCompactKey, signalKind, relativeTime, arrangeRecent } = sandbox.__recentTest;
 
 const NOW = 1_800_000_000_000;
 const HOUR = 60 * 60 * 1000;
@@ -172,4 +172,33 @@ test('marks the main-view session only while the conversation is showing', () =>
   const shown = collect(listOf(rows), workspaces, new Map(), NOW, 'Default workspace', true);
   assert.equal(shown.recent.find(row => row.id === 'current').selected, true);
   assert.equal(shown.recent.find(row => row.id === 'other').selected, false);
+});
+
+test('switches between grouped and flat recent views and ordering', () => {
+  const rows = [
+    summary('old-unread', { updatedAt: NOW - 5 * HOUR }),
+    summary('new-read', { updatedAt: NOW - HOUR }),
+    summary('older-read', { updatedAt: NOW - 3 * HOUR }),
+  ];
+  const statuses = new Map([
+    ['old-unread', { running: false, completionUnread: true, completionFailed: false, pendingInteraction: undefined }],
+  ]);
+  const grouped = collect(
+    listOf(rows),
+    { items: [], archivedSessionIds: [] },
+    statuses,
+    NOW,
+  );
+
+  const sections = arrangeRecent(grouped, { layout: 'grouped', sort: 'attention' });
+  assert.deepEqual([...sections.map(section => section.key)], ['attention', 'recent']);
+  assert.deepEqual([...sections[0].rows.map(row => row.id)], ['old-unread']);
+  assert.deepEqual([...sections[1].rows.map(row => row.id)], ['new-read', 'older-read']);
+
+  const flat = arrangeRecent(grouped, { layout: 'flat', sort: 'recent' });
+  assert.equal(flat[0].titleKey, null);
+  assert.deepEqual([...flat[0].rows.map(row => row.id)], ['new-read', 'older-read', 'old-unread']);
+
+  const attentionSorted = arrangeRecent(grouped, { layout: 'grouped', sort: 'recent' });
+  assert.deepEqual([...attentionSorted[0].rows.map(row => row.id)], ['old-unread']);
 });
