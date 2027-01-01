@@ -104,6 +104,8 @@ window.__ModuleLoader__.load({
   min-height: 0;
 }
 .dsh-recent-tabs {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex: none;
   align-items: center;
@@ -112,6 +114,7 @@ window.__ModuleLoader__.load({
   margin: 0;
   padding: 0 1px 0 5px;
   color: var(--dsw-alias-label-tertiary);
+  pointer-events: none;
 }
 .dsh-recent-tablist {
   display: flex;
@@ -120,6 +123,7 @@ window.__ModuleLoader__.load({
   gap: 14px;
   height: 36px;
   min-width: 0;
+  pointer-events: auto;
 }
 .dsh-recent-tab {
   position: relative;
@@ -179,6 +183,7 @@ window.__ModuleLoader__.load({
   align-items: center;
   gap: 4px;
   margin-left: auto;
+  pointer-events: auto;
 }
 .dsh-recent-hbutton {
   display: inline-flex;
@@ -220,6 +225,7 @@ window.__ModuleLoader__.load({
   display: flex;
   flex: 1 1 auto;
   width: 100%;
+  margin-top: -36px;
   min-width: 0;
   min-height: 0;
 }
@@ -234,6 +240,9 @@ window.__ModuleLoader__.load({
   width: 100% !important;
   max-width: 100% !important;
   margin-right: 0 !important;
+}
+.dsh-recent-shell:has([data-sidebar-workspace-header] input[tabindex="0"]) .dsh-recent-tabs {
+  visibility: hidden;
 }
 /* The sidebar tabs already name the view; keep the native toolbar's actions
    but avoid repeating its section label below the tabs. */
