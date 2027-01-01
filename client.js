@@ -241,6 +241,9 @@ window.__ModuleLoader__.load({
   max-width: 100% !important;
   margin-right: 0 !important;
 }
+.dsh-recent-original [data-sidebar-list-area] {
+  margin-top: 8px;
+}
 .dsh-recent-shell:has([data-sidebar-workspace-header] input[tabindex="0"]) .dsh-recent-tabs {
   visibility: hidden;
 }
