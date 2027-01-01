@@ -37,6 +37,7 @@ window.__ModuleLoader__.load({
       'time.hoursAgo': '{count} 小时前',
       'time.daysAgo': '{count} 天前',
       'workspace.ungrouped': '未分组',
+      'workspace.defaultName': '默认工作区',
       'untitled': '未命名',
     };
 
@@ -63,6 +64,7 @@ window.__ModuleLoader__.load({
       'time.hoursAgo': '{count} hr ago',
       'time.daysAgo': '{count} d ago',
       'workspace.ungrouped': 'Ungrouped',
+      'workspace.defaultName': 'Default workspace',
       'untitled': 'Untitled',
     };
 
@@ -437,12 +439,13 @@ window.__ModuleLoader__.load({
     // Build the cross-workspace rows from shared snapshots. Hidden rows follow
     // the same rules as the built-in Workspace browser: no subagent/side rows,
     // no archived rows, and no blank rows unless they carry real activity.
-    function collect(list, workspaces, statuses, now) {
+    function collect(list, workspaces, statuses, now, defaultWorkspaceName = 'default-workspace') {
       const titles = new Map();
       for (const workspace of workspaces.items) {
-        const label = typeof workspace.title === 'string' && workspace.title.trim()
-          ? workspace.title.trim()
-          : baseName(workspace.path);
+        const storedTitle = typeof workspace.title === 'string' ? workspace.title.trim() : '';
+        const label = storedTitle === 'default-workspace'
+          ? defaultWorkspaceName
+          : storedTitle || baseName(workspace.path);
         for (const sessionId of workspace.sessionIds) {
           if (!titles.has(sessionId)) titles.set(sessionId, label);
         }
@@ -638,9 +641,10 @@ window.__ModuleLoader__.load({
         return () => clearInterval(timer);
       }, []);
 
+      const defaultWorkspaceName = t('workspace.defaultName');
       const grouped = React.useMemo(
-        () => collect(list, workspaces, statuses, now),
-        [list, workspaces, statuses, now],
+        () => collect(list, workspaces, statuses, now, defaultWorkspaceName),
+        [list, workspaces, statuses, now, defaultWorkspaceName],
       );
       const empty = grouped.attention.length === 0 && grouped.recent.length === 0;
       if (empty) {
@@ -661,9 +665,10 @@ window.__ModuleLoader__.load({
       const list = useSessions(state => state);
       const workspaces = useWorkspaces(state => state);
       const statuses = useSessionStatus(state => state);
+      const defaultWorkspaceName = t('workspace.defaultName');
       const count = React.useMemo(
-        () => collect(list, workspaces, statuses, Date.now()).attention.length,
-        [list, workspaces, statuses],
+        () => collect(list, workspaces, statuses, Date.now(), defaultWorkspaceName).attention.length,
+        [list, workspaces, statuses, defaultWorkspaceName],
       );
       if (count === 0) return null;
       return h('span', {

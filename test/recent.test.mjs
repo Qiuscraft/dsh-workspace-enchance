@@ -134,3 +134,22 @@ test('formats relative activity time', () => {
   assert.equal(relativeTime(NOW, NOW - 2 * 24 * HOUR, t), 'time.daysAgo:2');
   assert.equal(relativeTime(NOW, NOW + HOUR, t), 'time.justNow:');
 });
+
+test('localizes the automatic default workspace title', () => {
+  const result = collect(
+    listOf([summary('default-session')]),
+    {
+      items: [{
+        workspaceId: 'w',
+        title: 'default-workspace',
+        path: 'C:/Users/example/Documents/deepseek-harness/default-workspace',
+        sessionIds: ['default-session'],
+      }],
+      archivedSessionIds: [],
+    },
+    new Map(),
+    NOW,
+    'Default workspace',
+  );
+  assert.equal(result.recent[0].workspace, 'Default workspace');
+});
