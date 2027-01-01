@@ -8,7 +8,7 @@ const marker = '    return {\n      inject:';
 assert.ok(source.includes(marker), 'client factory return marker is missing');
 const instrumented = source.replace(
   marker,
-  '    globalThis.__recentTest = { collect, pendingKey, pendingLabelKey, pendingCompactKey, signalKind, relativeTime, arrangeRecent };\n' + marker,
+  '    globalThis.__recentTest = { collect, pendingKey, pendingLabelKey, pendingCompactKey, signalKind, relativeTime, arrangeRecent, filterGrouped };\n' + marker,
 );
 
 let factory;
@@ -23,7 +23,7 @@ const sandbox = {
 };
 vm.runInNewContext(instrumented, sandbox);
 factory(() => ({}));
-const { collect, pendingKey, pendingCompactKey, signalKind, relativeTime, arrangeRecent } = sandbox.__recentTest;
+const { collect, pendingKey, pendingCompactKey, signalKind, relativeTime, arrangeRecent, filterGrouped } = sandbox.__recentTest;
 
 const NOW = 1_800_000_000_000;
 const HOUR = 60 * 60 * 1000;
@@ -201,4 +201,52 @@ test('switches between grouped and flat recent views and ordering', () => {
 
   const attentionSorted = arrangeRecent(grouped, { layout: 'grouped', sort: 'recent' });
   assert.deepEqual([...attentionSorted[0].rows.map(row => row.id)], ['old-unread']);
+});
+
+test('filters archived sessions while archived rows never count as attention', () => {
+  const rows = [
+    summary('active', { updatedAt: NOW - HOUR }),
+    summary('archived', { updatedAt: NOW - 2 * HOUR }),
+    summary('old-archived', { updatedAt: NOW - 30 * HOUR }),
+  ];
+  const workspaces = { items: [], archivedSessionIds: ['archived', 'old-archived'] };
+  const statuses = new Map([
+    ['archived', { running: true, completionUnread: true, completionFailed: true, pendingInteraction: { kind: 'approval' } }],
+  ]);
+
+  const hidden = collect(listOf(rows), workspaces, statuses, NOW);
+  assert.deepEqual([...hidden.attention.map(row => row.id)], []);
+  assert.deepEqual([...hidden.recent.map(row => row.id)], ['active']);
+
+  const shown = collect(listOf(rows), workspaces, statuses, NOW, 'Default workspace', false, 'show');
+  assert.deepEqual([...shown.attention.map(row => row.id)], []);
+  assert.deepEqual([...shown.recent.map(row => row.id)], ['active', 'archived']);
+  assert.equal(shown.recent.find(row => row.id === 'archived').archived, true);
+
+  const only = collect(listOf(rows), workspaces, statuses, NOW, 'Default workspace', false, 'only');
+  assert.deepEqual([...only.recent.map(row => row.id)], ['archived']);
+});
+
+test('filters the recent rows by title, workspace, and session id terms', () => {
+  const rows = [
+    summary('session-alpha', { displayTitle: 'Alpha launch notes', updatedAt: NOW - HOUR }),
+    summary('session-beta', { displayTitle: 'Beta budget', updatedAt: NOW - 2 * HOUR }),
+    summary('session-gamma', { displayTitle: 'Gamma review', updatedAt: NOW - 3 * HOUR }),
+  ];
+  const workspaces = {
+    items: [{
+      workspaceId: 'w',
+      title: 'Research workspace',
+      path: 'D:/research',
+      sessionIds: ['session-alpha', 'session-beta'],
+    }],
+    archivedSessionIds: [],
+  };
+  const grouped = collect(listOf(rows), workspaces, new Map(), NOW, 'Default workspace');
+
+  assert.deepEqual([...filterGrouped(grouped, 'alpha').recent.map(row => row.id)], ['session-alpha']);
+  assert.deepEqual([...filterGrouped(grouped, 'research').recent.map(row => row.id)], ['session-alpha', 'session-beta']);
+  assert.deepEqual([...filterGrouped(grouped, 'gamma-review').recent.map(row => row.id)], []);
+  assert.deepEqual([...filterGrouped(grouped, 'gamma review').recent.map(row => row.id)], ['session-gamma']);
+  assert.deepEqual([...filterGrouped(grouped, 'session-gamma').recent.map(row => row.id)], ['session-gamma']);
 });

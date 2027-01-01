@@ -13,7 +13,7 @@ window.__ModuleLoader__.load({
     const NS = 'workspaceEnhance';
     const VIEW_KEY = 'dsh-workspace-enchance:sidebar-view';
     const VIEW_OPTIONS_KEY = 'dsh-workspace-enchance:view-options';
-    const DEFAULT_VIEW_OPTIONS = { layout: 'grouped', sort: 'attention' };
+    const DEFAULT_VIEW_OPTIONS = { layout: 'grouped', sort: 'attention', archive: 'hide' };
     const DAY_MS = 24 * 60 * 60 * 1000;
 
     const zh = {
@@ -31,6 +31,15 @@ window.__ModuleLoader__.load({
       'viewOptions.attentionFirst': '需要处理优先',
       'viewOptions.recentFirst': '最新活动优先',
       'newSession': '新建会话',
+      'viewOptions.hideArchived': '隐藏已归档',
+      'viewOptions.showArchived': '显示已归档',
+      'viewOptions.onlyArchived': '仅显示已归档',
+      'search.placeholder': '搜索最近的会话',
+      'search.clear': '清除搜索',
+      'search.empty.title': '没有找到匹配的会话',
+      'search.empty.body': '换个关键词，或调整筛选条件后再试。',
+      'empty.filtered.title': '没有符合条件的会话',
+      'empty.filtered.body': '调整搜索或筛选条件后再试。',
       'loading': '正在加载会话…',
       'empty.title': '最近没有需要关注的会话',
       'empty.body': '未读、执行中和 24 小时内聊过的会话会显示在这里。',
@@ -45,6 +54,7 @@ window.__ModuleLoader__.load({
       'status.compact.planReview': '计划',
       'status.compact.question': '回答',
       'status.compact.pending': '处理',
+      'status.archived': '已归档',
       'time.justNow': '刚刚',
       'time.minutesAgo': '{count} 分钟前',
       'time.hoursAgo': '{count} 小时前',
@@ -69,6 +79,15 @@ window.__ModuleLoader__.load({
       'viewOptions.attentionFirst': 'Attention first',
       'viewOptions.recentFirst': 'Latest activity first',
       'newSession': 'New session',
+      'viewOptions.hideArchived': 'Hide archived',
+      'viewOptions.showArchived': 'Show archived',
+      'viewOptions.onlyArchived': 'Archived only',
+      'search.placeholder': 'Search recent sessions',
+      'search.clear': 'Clear search',
+      'search.empty.title': 'No matching sessions',
+      'search.empty.body': 'Try another keyword or adjust the filters.',
+      'empty.filtered.title': 'No sessions match the current view',
+      'empty.filtered.body': 'Adjust the search or filters and try again.',
       'loading': 'Loading sessions…',
       'empty.title': 'Nothing needs attention right now',
       'empty.body': 'Unread, running, and sessions active in the last 24 hours appear here.',
@@ -83,6 +102,7 @@ window.__ModuleLoader__.load({
       'status.compact.planReview': 'Plan',
       'status.compact.question': 'Answer',
       'status.compact.pending': 'Action',
+      'status.archived': 'Archived',
       'time.justNow': 'just now',
       'time.minutesAgo': '{count} min ago',
       'time.hoursAgo': '{count} hr ago',
@@ -207,6 +227,66 @@ window.__ModuleLoader__.load({
   outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-alias-state-business-primary);
   outline-offset: -2px;
 }
+.dsh-recent-searchbar {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  box-sizing: border-box;
+  height: 32px;
+  min-width: 0;
+  padding: 0 4px 0 0;
+  border: 0.5px solid var(--dsw-alias-border-l4, var(--dsw-alias-border-l2));
+  border-radius: var(--dsw-radius-md, 8px);
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary);
+  pointer-events: auto;
+}
+.dsh-recent-searchglyph {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 32px;
+  color: var(--dsw-alias-label-tertiary);
+}
+.dsh-recent-searchinput {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  margin-left: -2px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 13px;
+  line-height: 18px;
+}
+.dsh-recent-searchinput::placeholder {
+  color: var(--dsw-alias-label-tertiary);
+}
+.dsh-recent-searchclear {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--dsw-radius-sm, 6px);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+}
+.dsh-recent-searchclear:hover {
+  background: var(--dsw-alias-interactive-bg-hover, color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent));
+}
+.dsh-recent-searchclear:focus-visible {
+  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-alias-state-business-primary);
+  outline-offset: -2px;
+}
 .dsh-recent-scroll {
   flex: 1 1 auto;
   min-height: 0;
@@ -315,6 +395,10 @@ window.__ModuleLoader__.load({
 .dsh-recent-srow.selected,
 .dsh-recent-srow.menuOpen {
   background-color: var(--dsw-alias-interactive-bg-hover, color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent));
+}
+.dsh-recent-srow.archived .dsh-recent-stitle,
+.dsh-recent-srow.archived .dsh-recent-sws {
+  color: var(--dsw-alias-label-caption, var(--dsw-alias-label-tertiary));
 }
 .dsh-recent-srow:focus-visible {
   outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-alias-state-business-primary);
@@ -535,7 +619,7 @@ window.__ModuleLoader__.load({
     // no archived rows, and no blank rows unless they carry real activity.
     function collect(
       list, workspaces, statuses, now,
-      defaultWorkspaceName = 'default-workspace', showCurrent = false,
+      defaultWorkspaceName = 'default-workspace', showCurrent = false, archiveFilter = 'hide',
     ) {
       const currentId = showCurrent
         ? list.ids.find(sessionId => (list.byId[sessionId]?.retainedBy?.mainView ?? 0) > 0)
@@ -558,11 +642,13 @@ window.__ModuleLoader__.load({
         if (!row) continue;
         if (row.blank) continue;
         if (row.origin === 'subagent' || row.origin === 'side') continue;
-        if (archived.has(sessionId)) continue;
+        const isArchived = archived.has(sessionId);
+        if (isArchived && archiveFilter === 'hide') continue;
+        if (!isArchived && archiveFilter === 'only') continue;
         const status = statuses.get(sessionId);
-        const running = row.running === true || status?.running === true;
-        const unread = status?.completionUnread === true;
-        const pending = pendingKey(status);
+        const running = !isArchived && (row.running === true || status?.running === true);
+        const unread = !isArchived && status?.completionUnread === true;
+        const pending = isArchived ? null : pendingKey(status);
         const attention = Boolean(pending) || running || unread;
         const recent = row.updatedAt >= cutoff;
         if (!attention && !recent) continue;
@@ -571,13 +657,14 @@ window.__ModuleLoader__.load({
           title: row.displayTitle || row.title || '',
           workspace: titles.get(sessionId) || baseName(row.cwd),
           updatedAt: row.updatedAt || 0,
+          archived: isArchived,
           running,
           unread,
-          failed: status?.completionFailed === true,
+          failed: !isArchived && status?.completionFailed === true,
           pending,
           pendingLabelKey: pending ? pendingLabelKey(pending) : null,
           attention,
-          selected: sessionId === currentId,
+          selected: sessionId === currentId && !isArchived,
         });
       }
       const attentionRows = entries.filter(entry => entry.attention).sort(compareAttention);
@@ -585,6 +672,19 @@ window.__ModuleLoader__.load({
         .filter(entry => !entry.attention)
         .sort((a, b) => b.updatedAt - a.updatedAt);
       return { attention: attentionRows, recent: recentRows };
+    }
+
+    function filterGrouped(grouped, query) {
+      const terms = String(query || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+      if (terms.length === 0) return grouped;
+      const matches = (entry) => {
+        const haystack = `${entry.title}\n${entry.workspace}\n${entry.id}`.toLowerCase();
+        return terms.every(term => haystack.includes(term));
+      };
+      return {
+        attention: grouped.attention.filter(matches),
+        recent: grouped.recent.filter(matches),
+      };
     }
 
     function sortEntries(rows, sort) {
@@ -653,6 +753,7 @@ window.__ModuleLoader__.load({
         return {
           layout: stored?.layout === 'flat' ? 'flat' : 'grouped',
           sort: stored?.sort === 'recent' ? 'recent' : 'attention',
+          archive: stored?.archive === 'show' ? 'show' : stored?.archive === 'only' ? 'only' : 'hide',
         };
       } catch {
         return DEFAULT_VIEW_OPTIONS;
@@ -678,7 +779,7 @@ window.__ModuleLoader__.load({
         },
         set: (patch) => {
           const next = { ...snapshot, ...patch };
-          if (next.layout === snapshot.layout && next.sort === snapshot.sort) return;
+          if (next.layout === snapshot.layout && next.sort === snapshot.sort && next.archive === snapshot.archive) return;
           snapshot = next;
           writeViewOptions(next);
           for (const listener of [...listeners]) listener();
@@ -746,6 +847,20 @@ window.__ModuleLoader__.load({
       }, h('use', { href: '#dsw-icon-new-chat-outline-medium' }));
     }
 
+    function ClearGlyph() {
+      return h('svg', {
+        viewBox: '0 0 24 24',
+        width: 12,
+        height: 12,
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: 2,
+        strokeLinecap: 'round',
+        'aria-hidden': true,
+      },
+      h('path', { d: 'm6 6 12 12M18 6 6 18' }));
+    }
+
     function CheckGlyph() {
       return h('svg', {
         viewBox: '0 0 24 24',
@@ -771,6 +886,7 @@ window.__ModuleLoader__.load({
     }
 
     function Signal({ entry }) {
+      if (entry.archived) return null;
       const kind = signalKind(entry);
       if (kind === 'running') {
         return h('span', { className: 'dsh-recent-sspinner', 'aria-hidden': true });
@@ -798,20 +914,27 @@ window.__ModuleLoader__.load({
     }
 
     function RecentRow({
-      entry, now, t, open, renderFactorySlot, renderSlot, useContextMenu, useContextMenuOpener,
+      entry, now, t, open, notifyArchivedNotOpenable, renderFactorySlot, renderSlot, useContextMenu, useContextMenuOpener,
     }) {
       const { getTriggerProps } = useContextMenu();
       const menuOpener = React.useId();
       const menuOpen = useContextMenuOpener(opener => opener === menuOpener);
       const workspace = entry.workspace || t('workspace.ungrouped');
       const title = entry.title || t('untitled');
-      const status = statusText(entry, t);
-      const kind = signalKind(entry);
+      const status = entry.archived ? t('status.archived') : statusText(entry, t);
+      const kind = entry.archived ? 'archived' : signalKind(entry);
       const pendingLabel = entry.pending ? t(pendingCompactKey(entry.pending)) : undefined;
       const trailing = pendingLabel ?? relativeTime(now, entry.updatedAt, t);
       const target = {
         kind: 'session',
         value: { sessionId: entry.id, displayTitle: title },
+      };
+      const activate = () => {
+        if (entry.archived) {
+          if (typeof notifyArchivedNotOpenable === 'function') notifyArchivedNotOpenable();
+          return;
+        }
+        open(entry.id);
       };
       const triggerProps = getTriggerProps(target, {
         onKeyDown: (event) => {
@@ -819,16 +942,16 @@ window.__ModuleLoader__.load({
           if (event.key !== 'Enter' && event.key !== ' ') return;
           if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
           event.preventDefault();
-          open(entry.id);
+          activate();
         },
       }, menuOpener);
       return h('li', { role: 'none' },
         h('div', {
           role: 'treeitem',
-          className: `dsh-recent-srow${entry.selected ? ' selected' : ''}${menuOpen ? ' menuOpen' : ''}`,
+          className: `dsh-recent-srow${entry.selected ? ' selected' : ''}${menuOpen ? ' menuOpen' : ''}${entry.archived ? ' archived' : ''}`,
           'aria-selected': entry.selected,
           title,
-          onClick: () => open(entry.id),
+          onClick: activate,
           ...triggerProps,
         },
         h('span', { className: 'dsh-recent-sheading' },
@@ -859,7 +982,7 @@ window.__ModuleLoader__.load({
     }
 
     function RecentGroup({
-      title, rows, now, t, open, renderFactorySlot, renderSlot, useContextMenu, useContextMenuOpener,
+      title, rows, now, t, open, notifyArchivedNotOpenable, renderFactorySlot, renderSlot, useContextMenu, useContextMenuOpener,
     }) {
       if (rows.length === 0) return null;
       const label = title || t('tabs.recent');
@@ -868,13 +991,14 @@ window.__ModuleLoader__.load({
           h('span', null, title)),
         h('ul', { className: 'dsh-recent-rowlist', role: 'tree', 'aria-label': label },
           rows.map(entry => h(RecentRow, {
-            key: entry.id, entry, now, t, open, renderFactorySlot, renderSlot, useContextMenu, useContextMenuOpener,
+            key: entry.id, entry, now, t, open, notifyArchivedNotOpenable,
+            renderFactorySlot, renderSlot, useContextMenu, useContextMenuOpener,
           }))));
     }
 
     function RecentList({
       useSessions, useWorkspaces, useSessionStatus, usePanelInfo, open, t,
-      renderFactorySlot, renderSlot, useContextMenu, useContextMenuOpener, prefs,
+      renderFactorySlot, renderSlot, useContextMenu, useContextMenuOpener, prefs, searchQuery, notifyArchivedNotOpenable,
     }) {
       const list = useSessions(state => state);
       const workspaces = useWorkspaces(state => state);
@@ -890,29 +1014,35 @@ window.__ModuleLoader__.load({
 
       const defaultWorkspaceName = t('workspace.defaultName');
       const grouped = React.useMemo(
-        () => collect(list, workspaces, statuses, now, defaultWorkspaceName, showCurrent),
-        [list, workspaces, statuses, now, defaultWorkspaceName, showCurrent],
+        () => collect(list, workspaces, statuses, now, defaultWorkspaceName, showCurrent, options.archive),
+        [list, workspaces, statuses, now, defaultWorkspaceName, showCurrent, options.archive],
+      );
+      const filtered = React.useMemo(
+        () => filterGrouped(grouped, searchQuery),
+        [grouped, searchQuery],
       );
       const sections = React.useMemo(
-        () => arrangeRecent(grouped, options),
-        [grouped, options],
+        () => arrangeRecent(filtered, options),
+        [filtered, options],
       );
       const empty = sections.every(section => section.rows.length === 0);
+      const hasQuery = searchQuery.trim() !== '';
       if (empty) {
+        const filteredEmpty = hasQuery || options.archive !== 'hide';
         return h('div', { className: 'dsh-recent-scontent dsh-recent-scontent-state' },
-          list.phase === 'pending'
+          list.phase === 'pending' && grouped.attention.length === 0 && grouped.recent.length === 0
             ? h('div', { className: 'dsh-recent-sstate', role: 'status' }, t('loading'))
             : h('div', { className: 'dsh-recent-sstate' },
               h('span', { className: 'dsh-recent-sstate-icon' }, h(ClockGlyph, { size: 20 })),
-              h('strong', null, t('empty.title')),
-              h('p', null, t('empty.body'))));
+              h('strong', null, t(hasQuery ? 'search.empty.title' : filteredEmpty ? 'empty.filtered.title' : 'empty.title')),
+              h('p', null, t(hasQuery ? 'search.empty.body' : filteredEmpty ? 'empty.filtered.body' : 'empty.body'))));
       }
       return h('div', { className: 'dsh-recent-scontent' },
         sections.map(section => h(RecentGroup, {
           key: section.key,
           title: section.titleKey ? t(section.titleKey) : null,
           rows: section.rows,
-          now, t, open,
+          now, t, open, notifyArchivedNotOpenable,
           renderFactorySlot, renderSlot, useContextMenu, useContextMenuOpener,
         })));
     }
@@ -957,7 +1087,9 @@ window.__ModuleLoader__.load({
         const recentTabRef = React.useRef(null);
         const workspacesTabRef = React.useRef(null);
         const baseId = React.useId();
-        const [pendingSearch, setPendingSearch] = React.useState(false);
+        const [searchOpen, setSearchOpen] = React.useState(false);
+        const [searchQuery, setSearchQuery] = React.useState('');
+        const searchInputRef = React.useRef(null);
         const viewMenuOpener = React.useId();
         const activeMenuOpener = React.useSyncExternalStore(
           viewMenu.subscribe, viewMenu.getSnapshot, viewMenu.getSnapshot,
@@ -966,23 +1098,36 @@ window.__ModuleLoader__.load({
         const canCreateSession = props.useRemoteAccess('session/create');
 
         React.useEffect(() => {
-          if (!pendingSearch || view !== 'workspaces' || !props.wide) return undefined;
+          if (!searchOpen || !props.wide) return undefined;
           const frame = requestAnimationFrame(() => {
-            if (typeof props.requestSearch === 'function') props.requestSearch();
-            setPendingSearch(false);
+            const input = searchInputRef.current;
+            if (!input) return;
+            input.focus();
+            input.select?.();
           });
           return () => cancelAnimationFrame(frame);
-        }, [pendingSearch, view, props.wide, props.requestSearch]);
+        }, [searchOpen, props.wide]);
 
         if (!props.wide) return h(Original, props);
 
         const selectView = (next) => {
           setView(next);
           writeView(next);
+          if (next !== 'recent') {
+            setSearchOpen(false);
+            setSearchQuery('');
+          }
+        };
+        const closeSearch = () => {
+          setSearchOpen(false);
+          setSearchQuery('');
         };
         const openSearch = () => {
-          setPendingSearch(true);
-          selectView('workspaces');
+          if (view === 'recent') setSearchOpen(true);
+        };
+        const openFromRecent = (sessionId) => {
+          if (searchOpen) closeSearch();
+          props.open(sessionId);
         };
         const openViewOptions = (event) => {
           const rect = event.currentTarget.getBoundingClientRect();
@@ -1020,7 +1165,31 @@ window.__ModuleLoader__.load({
           h('div', {
             className: 'dsh-recent-tabs',
           },
-          h('div', {
+          view === 'recent' && searchOpen && h('div', { className: 'dsh-recent-searchbar' },
+            h('span', { className: 'dsh-recent-searchglyph', 'aria-hidden': true },
+              h(SearchGlyph, { size: 14 })),
+            h('input', {
+              ref: searchInputRef,
+              className: 'dsh-recent-searchinput',
+              type: 'text',
+              value: searchQuery,
+              placeholder: t('search.placeholder'),
+              'aria-label': t('search.placeholder'),
+              onChange: event => setSearchQuery(event.target.value),
+              onKeyDown: (event) => {
+                if (event.key !== 'Escape') return;
+                event.preventDefault();
+                closeSearch();
+              },
+            }),
+            h('button', {
+              type: 'button',
+              className: 'dsh-recent-searchclear',
+              'aria-label': t('search.clear'),
+              title: t('search.clear'),
+              onClick: closeSearch,
+            }, h(ClearGlyph))),
+          (!searchOpen || view !== 'recent') && h('div', {
             className: 'dsh-recent-tablist',
             role: 'tablist',
             'aria-label': t('tabs.label'),
@@ -1035,7 +1204,7 @@ window.__ModuleLoader__.load({
               t,
             })])),
           h('button', tabProps(workspacesTabId, view === 'workspaces', workspacesTabRef, t('tabs.workspaces')))),
-          view === 'recent' && h('div', { className: 'dsh-recent-headeractions' },
+          view === 'recent' && !searchOpen && h('div', { className: 'dsh-recent-headeractions' },
             h('button', {
               type: 'button',
               className: 'dsh-recent-hbutton',
@@ -1072,12 +1241,14 @@ window.__ModuleLoader__.load({
               useWorkspaces: props.useWorkspaces,
               useSessionStatus: props.useSessionStatus,
               usePanelInfo: props.usePanelInfo,
-              open: props.open,
+              open: openFromRecent,
               renderFactorySlot: props.renderFactorySlot,
               renderSlot: props.renderSlot,
               useContextMenu: props.useContextMenu,
               useContextMenuOpener: props.useContextMenuOpener,
               prefs: viewMenu.prefs,
+              searchQuery,
+              notifyArchivedNotOpenable: props.notifyArchivedNotOpenable,
               t,
             }))
             : h('div', {
@@ -1139,6 +1310,25 @@ window.__ModuleLoader__.load({
                 label: t('viewOptions.recentFirst'),
                 icon: mark(current.sort === 'recent'),
                 run: () => prefs.set({ sort: 'recent' }),
+              },
+              {
+                id: 'hide-archived',
+                label: t('viewOptions.hideArchived'),
+                icon: mark(current.archive === 'hide'),
+                separatorBefore: true,
+                run: () => prefs.set({ archive: 'hide' }),
+              },
+              {
+                id: 'show-archived',
+                label: t('viewOptions.showArchived'),
+                icon: mark(current.archive === 'show'),
+                run: () => prefs.set({ archive: 'show' }),
+              },
+              {
+                id: 'only-archived',
+                label: t('viewOptions.onlyArchived'),
+                icon: mark(current.archive === 'only'),
+                run: () => prefs.set({ archive: 'only' }),
               },
             ];
           },
