@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Recent sessions",
-    "description": "Add a Recent sidebar entry that collects unread, running, and sessions active in the last 24 hours across every workspace."
+    "description": "Add a Recent tab beside Workspaces in the sidebar, listing unread, running, and sessions active in the last 24 hours without opening a separate page."
   }
 }

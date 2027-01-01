@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Letzte Sitzungen",
-    "description": "Fügt eine Seitenleiste „Zuletzt“ hinzu, die ungelesene, laufende und in den letzten 24 Stunden aktive Sitzungen über alle Arbeitsbereiche sammelt."
+    "description": "Fügt in der Seitenleiste einen Tab „Zuletzt“ neben „Arbeitsbereiche“ hinzu, der ungelesene, laufende und in den letzten 24 Stunden aktive Sitzungen ohne separate Seite anzeigt."
   }
 }

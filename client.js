@@ -1,8 +1,9 @@
-// dsh-workspace-enchance: a Recent panel that collects sessions across workspaces.
+// dsh-workspace-enchance: a Recent view beside the built-in workspace browser.
 //
-// The panel is a normal global sidebar panel. It reads the shared Session list,
-// Session UI status, and Workspace snapshot from the slot props; it never scans
-// DOM or session logs and owns no persisted state.
+// The sidebar browsing region is a single slot owned by ui-workspace. This
+// plugin wraps that occupant at a lower priority, keeps it intact for the
+// Workspaces view, and adds a Recent view in the same scroll region. No main
+// panel, no DOM scanning, and no persisted session data.
 
 window.__ModuleLoader__.load({
   id: 'dsh-workspace-enchance',
@@ -10,13 +11,13 @@ window.__ModuleLoader__.load({
     const React = require('react');
     const h = React.createElement;
     const NS = 'workspaceEnhance';
-    const PANEL_ID = 'recent';
+    const VIEW_KEY = 'dsh-workspace-enchance:sidebar-view';
     const DAY_MS = 24 * 60 * 60 * 1000;
 
     const zh = {
-      'panel': '最近',
-      'page.title': '最近',
-      'page.subtitle': '跨工作区聚合未读、执行中和 24 小时内聊过的会话。',
+      'tabs.label': '会话视图',
+      'tabs.recent': '最近',
+      'tabs.workspaces': '工作区',
       'section.attention': '需要处理',
       'section.recent': '24 小时内',
       'badge': '{count} 个会话需要处理',
@@ -39,9 +40,9 @@ window.__ModuleLoader__.load({
     };
 
     const en = {
-      'panel': 'Recent',
-      'page.title': 'Recent',
-      'page.subtitle': 'Unread, running, and sessions active in the last 24 hours, across every workspace.',
+      'tabs.label': 'Session view',
+      'tabs.recent': 'Recent',
+      'tabs.workspaces': 'Workspaces',
       'section.attention': 'Needs attention',
       'section.recent': 'Last 24 hours',
       'badge': '{count} sessions need attention',
@@ -64,173 +65,202 @@ window.__ModuleLoader__.load({
     };
 
     const CSS = `
-.dsh-recent-page {
+.dsh-recent-shell {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
+  box-sizing: border-box;
   width: 100%;
   height: 100%;
   min-width: 0;
   min-height: 0;
-  overflow: hidden;
-  color: var(--dsw-alias-label-primary);
-  background: var(--dsw-alias-bg-base);
-  font-size: 14px;
-  line-height: 1.6;
 }
-.dsh-recent-scroll {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  scrollbar-gutter: stable;
-}
-.dsh-recent-content {
-  box-sizing: border-box;
-  max-width: calc(960px + 2 * clamp(24px, 4vw, 48px));
-  min-height: 100%;
-  margin: 0 auto;
-  padding: 0 clamp(24px, 4vw, 48px) 56px;
-}
-.dsh-recent-heading {
+.dsh-recent-tabs {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  padding-top: 28px;
-  margin-bottom: 28px;
+  flex: none;
+  gap: 2px;
+  box-sizing: border-box;
+  margin: 0 8px 6px;
+  padding: 2px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 6%, transparent);
 }
-.dsh-recent-heading h1 {
+.dsh-recent-tab {
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 28px;
+  min-width: 0;
   margin: 0;
-  font-size: 20px;
-  line-height: 28px;
-  font-weight: 500;
-}
-.dsh-recent-heading p {
-  margin: 6px 0 0;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
   color: var(--dsw-alias-label-secondary);
+  font: inherit;
   font-size: 13px;
   line-height: 20px;
+  cursor: pointer;
 }
-.dsh-recent-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.dsh-recent-stat {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  padding: 5px 10px;
-  border: 1px solid var(--dsw-alias-border-l1);
-  border-radius: 999px;
-  background: var(--dsw-alias-bg-layer-1);
-  color: var(--dsw-alias-label-secondary);
-  font-size: 12px;
-  line-height: 18px;
-  white-space: nowrap;
-}
-.dsh-recent-stat strong {
+.dsh-recent-tab:hover {
   color: var(--dsw-alias-label-primary);
-  font-size: 13px;
+}
+.dsh-recent-tab[aria-selected="true"] {
+  background: var(--dsw-alias-bg-layer-1);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);
+  color: var(--dsw-alias-label-primary);
   font-weight: 500;
 }
-.dsh-recent-section + .dsh-recent-section {
-  margin-top: 28px;
+.dsh-recent-tab:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: -2px;
 }
-.dsh-recent-section-head {
+.dsh-recent-tabcount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 14%, transparent);
+  color: var(--dsw-alias-brand-primary);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 17px;
+}
+.dsh-recent-tabpanel {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.dsh-recent-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  outline: none;
+}
+.dsh-recent-scroll:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: -2px;
+}
+.dsh-recent-original {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+.dsh-recent-original > * {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+.dsh-recent-scontent {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: 2px 8px 16px;
+}
+.dsh-recent-scontent-state {
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+}
+.dsh-recent-group + .dsh-recent-group {
+  margin-top: 10px;
+}
+.dsh-recent-group-head {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  margin-bottom: 10px;
-}
-.dsh-recent-section-head h2 {
-  margin: 0;
+  box-sizing: border-box;
+  min-height: 26px;
+  padding: 4px 6px 2px;
   color: var(--dsw-alias-label-secondary);
   font-size: 12px;
   line-height: 18px;
-  font-weight: 500;
 }
-.dsh-recent-count {
-  color: var(--dsw-alias-label-secondary);
-  font-size: 12px;
-  line-height: 18px;
+.dsh-recent-group-count {
   font-variant-numeric: tabular-nums;
+  opacity: 0.8;
 }
-.dsh-recent-list {
+.dsh-recent-rowlist {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
   margin: 0;
   padding: 0;
-  overflow: hidden;
-  border: 1px solid var(--dsw-alias-border-l1);
-  border-radius: 14px;
-  background: var(--dsw-alias-bg-layer-1);
   list-style: none;
 }
-.dsh-recent-list > li + li {
-  border-top: 1px solid var(--dsw-alias-border-l1);
-}
-.dsh-recent-row {
-  display: grid;
-  grid-template-columns: 30px minmax(0, 1fr) auto;
+.dsh-recent-srow {
+  display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   box-sizing: border-box;
   width: 100%;
-  min-height: 64px;
   margin: 0;
-  padding: 12px 16px;
+  padding: 6px;
   border: 0;
-  border-radius: 0;
+  border-radius: 8px;
   background: transparent;
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
-.dsh-recent-row:hover {
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 4%, transparent);
+.dsh-recent-srow:hover {
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent);
 }
-.dsh-recent-row:active {
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent);
+.dsh-recent-srow:active {
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent);
 }
-.dsh-recent-row:focus-visible {
-  z-index: 1;
+.dsh-recent-srow:focus-visible {
   outline: 2px solid var(--dsw-alias-brand-primary);
   outline-offset: -2px;
 }
-.dsh-recent-signal {
+.dsh-recent-sicon {
   display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
+  width: 18px;
+  height: 18px;
   color: var(--dsw-alias-state-idle-primary);
-  background: color-mix(in srgb, var(--dsw-alias-state-idle-primary) 10%, transparent);
 }
-.dsh-recent-signal.running,
-.dsh-recent-signal.unread {
+.dsh-recent-sicon.running,
+.dsh-recent-sicon.unread,
+.dsh-recent-sstatus.running,
+.dsh-recent-sstatus.unread {
   color: var(--dsw-alias-brand-primary);
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 11%, transparent);
 }
-.dsh-recent-signal.pending {
+.dsh-recent-sicon.pending,
+.dsh-recent-sstatus.pending {
   color: var(--dsw-alias-state-warn-primary);
-  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 13%, transparent);
 }
-.dsh-recent-signal.error {
+.dsh-recent-sicon.error,
+.dsh-recent-sstatus.error {
   color: var(--dsw-alias-state-error-primary);
-  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 11%, transparent);
 }
-.dsh-recent-dot {
-  width: 10px;
-  height: 10px;
+.dsh-recent-sdot {
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: currentColor;
 }
-.dsh-recent-spinner {
+.dsh-recent-sspinner {
   box-sizing: border-box;
-  width: 17px;
-  height: 17px;
-  border: 2px solid color-mix(in srgb, currentColor 25%, transparent);
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid color-mix(in srgb, currentColor 25%, transparent);
   border-top-color: currentColor;
   border-radius: 50%;
   animation: dsh-recent-spin 0.9s linear infinite;
@@ -239,128 +269,79 @@ window.__ModuleLoader__.load({
   to { transform: rotate(360deg); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dsh-recent-spinner { animation: none; }
+  .dsh-recent-sspinner { animation: none; }
 }
-.dsh-recent-main {
+.dsh-recent-smain {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
-  gap: 3px;
+  gap: 1px;
   min-width: 0;
 }
-.dsh-recent-title {
+.dsh-recent-stitle {
   overflow: hidden;
   color: var(--dsw-alias-label-primary);
-  font-size: 14px;
-  line-height: 21px;
+  font-size: 13px;
+  line-height: 19px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.dsh-recent-sub {
+.dsh-recent-smeta {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 4px 6px;
+  gap: 4px;
   min-width: 0;
-  color: var(--dsw-alias-label-secondary);
-  font-size: 12px;
-  line-height: 18px;
-}
-.dsh-recent-workspace {
-  max-width: min(340px, 46vw);
   overflow: hidden;
   color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.dsh-recent-sws {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
-.dsh-recent-separator {
-  color: var(--dsw-alias-label-secondary);
-  opacity: 0.7;
+.dsh-recent-sstatus {
+  flex: none;
 }
-.dsh-recent-tags {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 6px;
-  max-width: 280px;
+.dsh-recent-dotsep {
+  flex: none;
+  opacity: 0.65;
 }
-.dsh-recent-tag {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: 999px;
-  color: var(--dsw-alias-label-secondary);
-  background: color-mix(in srgb, var(--dsw-alias-label-secondary) 10%, transparent);
-  font-size: 12px;
-  line-height: 18px;
-  white-space: nowrap;
+.dsh-recent-smeta time {
+  flex: none;
 }
-.dsh-recent-tag.brand {
-  color: var(--dsw-alias-brand-primary);
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 11%, transparent);
-}
-.dsh-recent-tag.warn {
-  color: var(--dsw-alias-state-warn-primary);
-  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 13%, transparent);
-}
-.dsh-recent-tag.error {
-  color: var(--dsw-alias-state-error-primary);
-  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 11%, transparent);
-}
-.dsh-recent-empty {
+.dsh-recent-sstate {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  box-sizing: border-box;
-  padding: 72px 24px;
-  border: 1px dashed var(--dsw-alias-border-l2);
-  border-radius: 16px;
-  background: var(--dsw-alias-bg-layer-1);
+  gap: 6px;
+  padding: 24px 12px;
+  color: var(--dsw-alias-label-secondary);
   text-align: center;
 }
-.dsh-recent-empty-icon {
+.dsh-recent-sstate-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 52px;
-  height: 52px;
-  margin-bottom: 4px;
-  border-radius: 16px;
-  color: var(--dsw-alias-label-secondary);
+  width: 36px;
+  height: 36px;
+  margin-bottom: 2px;
+  border-radius: 11px;
   background: color-mix(in srgb, var(--dsw-alias-label-secondary) 9%, transparent);
 }
-.dsh-recent-empty strong {
+.dsh-recent-sstate strong {
   color: var(--dsw-alias-label-primary);
-  font-size: 14px;
-  font-weight: 500;
-}
-.dsh-recent-empty p {
-  max-width: 360px;
-  margin: 0;
-  color: var(--dsw-alias-label-secondary);
   font-size: 13px;
+  font-weight: 500;
   line-height: 20px;
 }
-.dsh-recent-loading {
-  padding: 72px 0;
-  color: var(--dsw-alias-label-secondary);
-  font-size: 13px;
-  text-align: center;
-}
-@media (max-width: 640px) {
-  .dsh-recent-row {
-    grid-template-columns: 30px minmax(0, 1fr);
-    gap: 10px 12px;
-    padding: 12px;
-  }
-  .dsh-recent-tags {
-    grid-column: 2;
-    justify-content: flex-start;
-    max-width: none;
-  }
-  .dsh-recent-workspace {
-    max-width: 56vw;
-  }
+.dsh-recent-sstate p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
 }
 `;
 
@@ -446,10 +427,10 @@ window.__ModuleLoader__.load({
         });
       }
       const byPriority = (a, b) => {
-        const pa = pendingRank(a.pending);
-        const pb = pendingRank(b.pending);
         if (a.pending || b.pending) {
           if (Boolean(a.pending) !== Boolean(b.pending)) return a.pending ? -1 : 1;
+          const pa = pendingRank(a.pending);
+          const pb = pendingRank(b.pending);
           if (pa !== pb) return pa - pb;
         }
         if (a.running !== b.running) return a.running ? -1 : 1;
@@ -478,6 +459,29 @@ window.__ModuleLoader__.load({
       return 'idle';
     }
 
+    function statusText(entry, t) {
+      if (entry.pending) return t(entry.pendingLabelKey);
+      if (entry.running) return t('status.running');
+      if (entry.unread) return t(entry.failed ? 'status.failed' : 'status.unread');
+      return '';
+    }
+
+    function readView() {
+      try {
+        return window.localStorage.getItem(VIEW_KEY) === 'workspaces' ? 'workspaces' : 'recent';
+      } catch {
+        return 'recent';
+      }
+    }
+
+    function writeView(view) {
+      try {
+        window.localStorage.setItem(VIEW_KEY, view);
+      } catch {
+        // Storage may be unavailable (private mode); the current view still works.
+      }
+    }
+
     function ClockGlyph({ size }) {
       return h('svg', {
         viewBox: '0 0 24 24',
@@ -494,43 +498,19 @@ window.__ModuleLoader__.load({
       h('path', { d: 'M12 7.6V12l3 1.8' }));
     }
 
-    function PanelIcon({ size }) {
-      return h('svg', {
-        viewBox: '0 0 24 24',
-        width: size,
-        height: size,
-        fill: 'none',
-        stroke: 'currentColor',
-        strokeWidth: 1.8,
-        strokeLinecap: 'round',
-        strokeLinejoin: 'round',
-        'aria-hidden': true,
-      },
-      h('path', { d: 'M3.7 12a8.3 8.3 0 1 0 2.55-5.97' }),
-      h('path', { d: 'M3.7 4.7v3.7h3.7' }),
-      h('path', { d: 'M12 7.8v4.3l2.9 1.8' }));
-    }
-
-    function EmptyState({ t }) {
-      return h('div', { className: 'dsh-recent-empty' },
-        h('span', { className: 'dsh-recent-empty-icon' }, h(ClockGlyph, { size: 26 })),
-        h('strong', null, t('empty.title')),
-        h('p', null, t('empty.body')));
-    }
-
     function Signal({ entry }) {
       const kind = signalKind(entry);
       if (kind === 'running') {
-        return h('span', { className: 'dsh-recent-spinner', 'aria-hidden': true });
+        return h('span', { className: 'dsh-recent-sspinner', 'aria-hidden': true });
       }
       if (kind === 'unread' || kind === 'error') {
-        return h('span', { className: 'dsh-recent-dot', 'aria-hidden': true });
+        return h('span', { className: 'dsh-recent-sdot', 'aria-hidden': true });
       }
       if (kind === 'pending') {
         return h('svg', {
           viewBox: '0 0 24 24',
-          width: 18,
-          height: 18,
+          width: 15,
+          height: 15,
           fill: 'none',
           stroke: 'currentColor',
           strokeWidth: 2,
@@ -542,52 +522,46 @@ window.__ModuleLoader__.load({
         h('path', { d: 'M12 7.8v5' }),
         h('path', { d: 'M12 16.2h.01' }));
       }
-      return h(ClockGlyph, { size: 17 });
+      return h(ClockGlyph, { size: 15 });
     }
 
-    function tagsOf(entry, t) {
-      const tags = [];
-      if (entry.pending) tags.push({ kind: 'warn', label: t(entry.pendingLabelKey) });
-      if (entry.running) tags.push({ kind: 'brand', label: t('status.running') });
-      if (entry.unread) tags.push({ kind: entry.failed ? 'error' : 'brand', label: t(entry.failed ? 'status.failed' : 'status.unread') });
-      return tags;
-    }
-
-    function SessionRow({ entry, now, t, onOpen }) {
-      const tags = tagsOf(entry, t);
+    function RecentRow({ entry, now, t, open }) {
       const workspace = entry.workspace || t('workspace.ungrouped');
       const title = entry.title || t('untitled');
+      const status = statusText(entry, t);
+      const kind = signalKind(entry);
       return h('li', null,
         h('button', {
           type: 'button',
-          className: 'dsh-recent-row',
-          onClick: () => onOpen(entry.id),
+          className: 'dsh-recent-srow',
+          onClick: () => open(entry.id),
           title,
         },
-        h('span', { className: `dsh-recent-signal ${signalKind(entry)}`, 'aria-hidden': true },
+        h('span', { className: `dsh-recent-sicon ${kind}`, 'aria-hidden': true },
           h(Signal, { entry })),
-        h('span', { className: 'dsh-recent-main' },
-          h('span', { className: 'dsh-recent-title' }, title),
-          h('span', { className: 'dsh-recent-sub' },
-            h('span', { className: 'dsh-recent-workspace' }, workspace),
-            h('span', { className: 'dsh-recent-separator', 'aria-hidden': true }, '·'),
-            h('time', { dateTime: new Date(entry.updatedAt).toISOString() }, relativeTime(now, entry.updatedAt, t)))),
-        tags.length > 0 && h('span', { className: 'dsh-recent-tags' },
-          tags.map(tag => h('span', { key: tag.label, className: `dsh-recent-tag ${tag.kind}` }, tag.label)))));
+        h('span', { className: 'dsh-recent-smain' },
+          h('span', { className: 'dsh-recent-stitle' }, title),
+          h('span', { className: 'dsh-recent-smeta' },
+            h('span', { className: 'dsh-recent-sws' }, workspace),
+            status && h(React.Fragment, null,
+              h('span', { className: 'dsh-recent-dotsep', 'aria-hidden': true }, '·'),
+              h('span', { className: `dsh-recent-sstatus ${kind}` }, status)),
+            h('span', { className: 'dsh-recent-dotsep', 'aria-hidden': true }, '·'),
+            h('time', { dateTime: new Date(entry.updatedAt).toISOString() },
+              relativeTime(now, entry.updatedAt, t))))));
     }
 
-    function RecentSection({ title, count, rows, now, t, onOpen }) {
+    function RecentGroup({ title, rows, now, t, open }) {
       if (rows.length === 0) return null;
-      return h('section', { className: 'dsh-recent-section', 'aria-label': title },
-        h('div', { className: 'dsh-recent-section-head' },
-          h('h2', null, title),
-          h('span', { className: 'dsh-recent-count' }, String(count))),
-        h('ul', { className: 'dsh-recent-list' },
-          rows.map(entry => h(SessionRow, { key: entry.id, entry, now, t, onOpen }))));
+      return h('section', { className: 'dsh-recent-group', 'aria-label': title },
+        h('div', { className: 'dsh-recent-group-head' },
+          h('span', null, title),
+          h('span', { className: 'dsh-recent-group-count' }, String(rows.length))),
+        h('ul', { className: 'dsh-recent-rowlist' },
+          rows.map(entry => h(RecentRow, { key: entry.id, entry, now, t, open }))));
     }
 
-    function RecentPage(props) {
-      const { useSessions, useWorkspaces, useSessionStatus, openSession, t } = props;
+    function RecentList({ useSessions, useWorkspaces, useSessionStatus, open, t }) {
       const list = useSessions(state => state);
       const workspaces = useWorkspaces(state => state);
       const statuses = useSessionStatus(state => state);
@@ -602,49 +576,22 @@ window.__ModuleLoader__.load({
         () => collect(list, workspaces, statuses, now),
         [list, workspaces, statuses, now],
       );
-      const runningCount = grouped.attention.filter(entry => entry.running).length;
-      const unreadCount = grouped.attention.filter(entry => entry.unread).length;
-      const pendingCount = grouped.attention.filter(entry => Boolean(entry.pending)).length;
-
-      return h(React.Fragment, null,
-        h('style', null, CSS),
-        h('div', { className: 'dsh-recent-page' },
-          h('div', { className: 'dsh-recent-scroll' },
-            h('div', { className: 'dsh-recent-content' },
-              h('header', { className: 'dsh-recent-heading' },
-                h('div', null,
-                  h('h1', null, t('page.title')),
-                  h('p', null, t('page.subtitle'))),
-                (runningCount + unreadCount + pendingCount > 0) && h('div', { className: 'dsh-recent-stats' },
-                  runningCount > 0 && h('span', { className: 'dsh-recent-stat' },
-                    h('strong', null, String(runningCount)), t('status.running')),
-                  unreadCount > 0 && h('span', { className: 'dsh-recent-stat' },
-                    h('strong', null, String(unreadCount)), t('status.unread')),
-                  pendingCount > 0 && h('span', { className: 'dsh-recent-stat' },
-                    h('strong', null, String(pendingCount)), t('status.pending')))),
-              list.phase === 'pending' && grouped.attention.length === 0 && grouped.recent.length === 0
-                ? h('div', { className: 'dsh-recent-loading', role: 'status' }, t('loading'))
-                : h(React.Fragment, null,
-                  h(RecentSection, {
-                    title: t('section.attention'),
-                    count: grouped.attention.length,
-                    rows: grouped.attention,
-                    now,
-                    t,
-                    onOpen: openSession,
-                  }),
-                  h(RecentSection, {
-                    title: t('section.recent'),
-                    count: grouped.recent.length,
-                    rows: grouped.recent,
-                    now,
-                    t,
-                    onOpen: openSession,
-                  }),
-                  grouped.attention.length === 0 && grouped.recent.length === 0 && h(EmptyState, { t }))))));
+      const empty = grouped.attention.length === 0 && grouped.recent.length === 0;
+      if (empty) {
+        return h('div', { className: 'dsh-recent-scontent dsh-recent-scontent-state' },
+          list.phase === 'pending'
+            ? h('div', { className: 'dsh-recent-sstate', role: 'status' }, t('loading'))
+            : h('div', { className: 'dsh-recent-sstate' },
+              h('span', { className: 'dsh-recent-sstate-icon' }, h(ClockGlyph, { size: 20 })),
+              h('strong', null, t('empty.title')),
+              h('p', null, t('empty.body'))));
+      }
+      return h('div', { className: 'dsh-recent-scontent' },
+        h(RecentGroup, { title: t('section.attention'), rows: grouped.attention, now, t, open }),
+        h(RecentGroup, { title: t('section.recent'), rows: grouped.recent, now, t, open }));
     }
 
-    function RecentBadge({ useSessions, useWorkspaces, useSessionStatus, t }) {
+    function AttentionBadge({ useSessions, useWorkspaces, useSessionStatus, t }) {
       const list = useSessions(state => state);
       const workspaces = useWorkspaces(state => state);
       const statuses = useSessionStatus(state => state);
@@ -653,58 +600,157 @@ window.__ModuleLoader__.load({
         [list, workspaces, statuses],
       );
       if (count === 0) return null;
-      const display = count > 99 ? '99+' : String(count);
       return h('span', {
-        'aria-label': t('badge', { count }),
+        className: 'dsh-recent-tabcount',
         title: t('badge', { count }),
-        style: {
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          boxSizing: 'border-box',
-          minWidth: '18px',
-          height: '18px',
-          padding: '0 5px',
-          borderRadius: '999px',
-          color: 'var(--dsw-alias-brand-primary)',
-          background: 'color-mix(in srgb, var(--dsw-alias-brand-primary) 14%, transparent)',
-          fontSize: '11px',
-          fontWeight: 600,
-          lineHeight: '18px',
-          fontVariantNumeric: 'tabular-nums',
-        },
-      }, display);
+      }, count > 99 ? '99+' : String(count));
+    }
+
+    function makeLocale(locale) {
+      return {
+        subscribe: listener => locale.subscribe(listener),
+        getSnapshot: () => locale.getSnapshot(),
+        bind: () => locale.bind(NS),
+      };
+    }
+
+    function useRecentLocale(locale) {
+      React.useSyncExternalStore(locale.subscribe, locale.getSnapshot, locale.getSnapshot);
+      return locale.bind();
+    }
+
+    // The wrapper keeps the shipped WorkspaceBrowser mounted for the Workspaces
+    // view and calls it with the same injected props. The Recent view is a
+    // compact list in the same sidebar scroller, with no standalone page.
+    function makeWorkspaceSidebar(Original, locale) {
+      return function WorkspaceWithRecent(props) {
+        const t = useRecentLocale(locale);
+        const [view, setView] = React.useState(readView);
+        const { bindScrollerRef } = props.useSectionScroller();
+        const recentTabRef = React.useRef(null);
+        const workspacesTabRef = React.useRef(null);
+        const baseId = React.useId();
+
+        if (!props.wide) return h(Original, props);
+
+        const selectView = (next) => {
+          setView(next);
+          writeView(next);
+        };
+        const onTabKeyDown = (event) => {
+          let next;
+          if (event.key === 'ArrowLeft' || event.key === 'Home') next = 'recent';
+          else if (event.key === 'ArrowRight' || event.key === 'End') next = 'workspaces';
+          else return;
+          event.preventDefault();
+          selectView(next);
+          const target = next === 'recent' ? recentTabRef.current : workspacesTabRef.current;
+          if (target) requestAnimationFrame(() => target.focus());
+        };
+        const recentPanelId = `${baseId}-panel`;
+        const recentTabId = `${baseId}-recent-tab`;
+        const workspacesTabId = `${baseId}-workspaces-tab`;
+        const tabProps = (id, selected, ref, label) => ({
+          id,
+          ref,
+          type: 'button',
+          role: 'tab',
+          className: 'dsh-recent-tab',
+          'aria-selected': selected,
+          'aria-controls': recentPanelId,
+          tabIndex: selected ? 0 : -1,
+          onClick: () => selectView(id === recentTabId ? 'recent' : 'workspaces'),
+          children: label,
+        });
+
+        return h(React.Fragment, null,
+          h('style', null, CSS),
+          h('div', { className: 'dsh-recent-shell' },
+          h('div', {
+            className: 'dsh-recent-tabs',
+            role: 'tablist',
+            'aria-label': t('tabs.label'),
+            onKeyDown: onTabKeyDown,
+          },
+          h('button', tabProps(recentTabId, view === 'recent', recentTabRef,
+            [t('tabs.recent'), h(AttentionBadge, {
+              key: 'count',
+              useSessions: props.useSessions,
+              useWorkspaces: props.useWorkspaces,
+              useSessionStatus: props.useSessionStatus,
+              t,
+            })])),
+          h('button', tabProps(workspacesTabId, view === 'workspaces', workspacesTabRef, t('tabs.workspaces')))),
+          view === 'recent'
+            ? h('div', {
+              className: 'dsh-recent-scroll',
+              id: recentPanelId,
+              role: 'tabpanel',
+              'aria-labelledby': recentTabId,
+              tabIndex: 0,
+              ref: bindScrollerRef,
+            }, h(RecentList, {
+              useSessions: props.useSessions,
+              useWorkspaces: props.useWorkspaces,
+              useSessionStatus: props.useSessionStatus,
+              open: props.open,
+              t,
+            }))
+            : h('div', {
+              className: 'dsh-recent-original',
+              id: recentPanelId,
+              role: 'tabpanel',
+              'aria-labelledby': workspacesTabId,
+            }, h(Original, props))));
+      };
     }
 
     return {
-      inject: ['slots', 'locale', 'uiWorkspace'],
+      inject: ['slots', 'locale'],
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'workspace-enhance: dictionaries');
-        const t = ctx.locale.bind(NS);
+        const locale = makeLocale(ctx.locale);
 
-        ctx.slots.inject('main', () => ctx.slots.register({
-          name: 'main',
-          key: PANEL_ID,
-          locale: NS,
-          inject: () => ({
-            openSession: (sessionId) => ctx.uiWorkspace.openSession(sessionId),
-          }),
-        }, RecentPage));
+        // Replace the shipped occupant's component in place so its registration
+        // keeps its child-slot declarations, store, inject face, locale, and
+        // renderSlot prop. The original component stays reachable for the
+        // Workspaces view and is restored when this plugin unloads.
+        ctx.effect(() => {
+          let disposed = false;
+          let unsubscribe;
+          let timer;
+          let originalEntry;
+          let originalComponent;
+          let wrapped;
 
-        ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
-          name: 'sidebar.panellist',
-          id: PANEL_ID,
-          order: -10,
-          locale: NS,
-          label: () => t('panel'),
-        }, PanelIcon));
+          const install = () => {
+            if (disposed) return;
+            const original = ctx.slots.entries('sidebar.workspaces')
+              .find(entry => (entry.options.priority ?? 0) === 0 && typeof entry.component === 'function');
+            if (!original) return;
+            if (originalEntry === original && original.component === wrapped) return;
+            if (originalEntry && originalEntry !== original && originalEntry.component === wrapped) {
+              originalEntry.component = originalComponent;
+            }
+            originalEntry = original;
+            originalComponent = original.component;
+            wrapped = makeWorkspaceSidebar(originalComponent, locale);
+            original.component = wrapped;
+          };
 
-        ctx.slots.inject('sidebar.panellist.trailing', () => ctx.slots.register({
-          name: 'sidebar.panellist.trailing',
-          id: PANEL_ID,
-          order: 0,
-          locale: NS,
-        }, RecentBadge));
+          unsubscribe = ctx.slots.subscribe('sidebar.workspaces', () => {
+            queueMicrotask(install);
+          });
+          timer = setTimeout(install, 0);
+          return () => {
+            disposed = true;
+            if (timer) clearTimeout(timer);
+            if (unsubscribe) unsubscribe();
+            if (originalEntry && originalEntry.component === wrapped) {
+              originalEntry.component = originalComponent;
+            }
+          };
+        }, 'workspace-enhance: sidebar tab wrapper');
       },
     };
   },
