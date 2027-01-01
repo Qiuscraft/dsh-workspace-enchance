@@ -256,17 +256,17 @@ window.__ModuleLoader__.load({
 }
 .dsh-recent-srow {
   display: flex;
-  align-items: center;
-  gap: 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
   box-sizing: border-box;
   width: 100%;
-  height: 32px;
+  min-height: 48px;
   margin: 0;
-  padding: 0 8px;
-  padding-inline-start: calc(var(--dsh-sidebar-row-padding, 12px) - var(--dsh-sidebar-paint-inset, 3px));
+  padding: 6px calc(var(--dsh-sidebar-row-padding, 12px) - var(--dsh-sidebar-paint-inset, 3px));
   border: 0;
   border-inline: var(--dsh-sidebar-paint-inset, 3px) solid transparent;
-  border-radius: var(--dsw-radius-md, 12px);
+  border-radius: var(--dsw-radius-lg, 12px);
   background: transparent;
   background-clip: padding-box;
   color: var(--dsw-alias-label-primary);
@@ -352,6 +352,22 @@ window.__ModuleLoader__.load({
   font-size: 10px;
   line-height: 16px;
   white-space: nowrap;
+}
+.dsh-recent-smeta {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin-left: calc(16px + var(--dsh-sidebar-label-gap, 6px));
+  overflow: hidden;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  line-height: 17px;
+  white-space: nowrap;
+}
+.dsh-recent-sws {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .dsh-recent-sactions {
   display: none;
@@ -646,7 +662,6 @@ window.__ModuleLoader__.load({
       const kind = signalKind(entry);
       const pendingLabel = entry.pending ? t(pendingCompactKey(entry.pending)) : undefined;
       const trailing = pendingLabel ?? relativeTime(now, entry.updatedAt, t);
-      const rowTitle = workspace ? `${title} · ${workspace}` : title;
       const target = {
         kind: 'session',
         value: { sessionId: entry.id, displayTitle: title },
@@ -665,7 +680,7 @@ window.__ModuleLoader__.load({
           role: 'treeitem',
           className: `dsh-recent-srow${entry.selected ? ' selected' : ''}${menuOpen ? ' menuOpen' : ''}`,
           'aria-selected': entry.selected,
-          title: rowTitle,
+          title,
           onClick: () => open(entry.id),
           ...triggerProps,
         },
@@ -691,8 +706,9 @@ window.__ModuleLoader__.load({
                 sessionId: entry.id,
                 displayTitle: title,
               })))),
-        h('span', { className: 'dsh-recent-sr' },
-          status ? `${workspace} · ${status}` : workspace)));
+        h('span', { className: 'dsh-recent-smeta' },
+          h('span', { className: 'dsh-recent-sws' }, workspace)),
+        h('span', { className: 'dsh-recent-sr' }, status)));
     }
 
     function RecentGroup({
