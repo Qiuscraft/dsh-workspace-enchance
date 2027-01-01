@@ -30,6 +30,7 @@ window.__ModuleLoader__.load({
       'viewOptions.flat': '不分组',
       'viewOptions.attentionFirst': '需要处理优先',
       'viewOptions.recentFirst': '最新活动优先',
+      'newSession': '新建会话',
       'loading': '正在加载会话…',
       'empty.title': '最近没有需要关注的会话',
       'empty.body': '未读、执行中和 24 小时内聊过的会话会显示在这里。',
@@ -67,6 +68,7 @@ window.__ModuleLoader__.load({
       'viewOptions.flat': 'No grouping',
       'viewOptions.attentionFirst': 'Attention first',
       'viewOptions.recentFirst': 'Latest activity first',
+      'newSession': 'New session',
       'loading': 'Loading sessions…',
       'empty.title': 'Nothing needs attention right now',
       'empty.body': 'Unread, running, and sessions active in the last 24 hours appear here.',
@@ -723,6 +725,15 @@ window.__ModuleLoader__.load({
       h('path', { d: 'M12 16h8' }));
     }
 
+    function NewChatGlyph() {
+      return h('svg', {
+        width: 14,
+        height: 14,
+        'data-icon': 'dsw-icon-new-chat-outline-medium',
+        'aria-hidden': true,
+      }, h('use', { href: '#dsw-icon-new-chat-outline-medium' }));
+    }
+
     function CheckGlyph() {
       return h('svg', {
         viewBox: '0 0 24 24',
@@ -940,6 +951,7 @@ window.__ModuleLoader__.load({
           viewMenu.subscribe, viewMenu.getSnapshot, viewMenu.getSnapshot,
         );
         const viewMenuOpen = activeMenuOpener === viewMenuOpener;
+        const canCreateSession = props.useRemoteAccess('session/create');
 
         React.useEffect(() => {
           if (!pendingSearch || view !== 'workspaces' || !props.wide) return undefined;
@@ -1027,7 +1039,14 @@ window.__ModuleLoader__.load({
               'aria-haspopup': 'menu',
               'aria-expanded': viewMenuOpen,
               onClick: openViewOptions,
-            }, h(SlidersGlyph, { size: 16 })))),
+            }, h(SlidersGlyph, { size: 16 })),
+            canCreateSession && h('button', {
+              type: 'button',
+              className: 'dsh-recent-hbutton',
+              'aria-label': t('newSession'),
+              title: t('newSession'),
+              onClick: () => props.startSession(),
+            }, h(NewChatGlyph)))),
           view === 'recent'
             ? h('div', {
               className: 'dsh-recent-scroll',
