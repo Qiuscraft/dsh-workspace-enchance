@@ -18,6 +18,7 @@ window.__ModuleLoader__.load({
       'tabs.label': '会话视图',
       'tabs.recent': '最近',
       'tabs.workspaces': '工作区',
+      'search': '搜索会话',
       'section.attention': '需要处理',
       'section.recent': '24 小时内',
       'badge': '{count} 个会话需要处理',
@@ -43,6 +44,7 @@ window.__ModuleLoader__.load({
       'tabs.label': 'Session view',
       'tabs.recent': 'Recent',
       'tabs.workspaces': 'Workspaces',
+      'search': 'Search sessions',
       'section.attention': 'Needs attention',
       'section.recent': 'Last 24 hours',
       'badge': '{count} sessions need attention',
@@ -70,7 +72,7 @@ window.__ModuleLoader__.load({
   flex: 1 1 auto;
   flex-direction: column;
   box-sizing: border-box;
-  width: 100%;
+  width: calc(100% + 16px);
   height: 100%;
   min-width: 0;
   min-height: 0;
@@ -78,82 +80,113 @@ window.__ModuleLoader__.load({
 .dsh-recent-tabs {
   display: flex;
   flex: none;
-  gap: 2px;
+  align-items: center;
   box-sizing: border-box;
-  margin: 0 8px 6px;
-  padding: 2px;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 6%, transparent);
+  height: 36px;
+  margin: 0;
+  padding: 0 1px 0 5px;
+  color: var(--dsw-alias-label-tertiary);
+}
+.dsh-recent-tablist {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 14px;
+  height: 36px;
+  min-width: 0;
 }
 .dsh-recent-tab {
+  position: relative;
   display: inline-flex;
-  flex: 1 1 0;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 28px;
-  min-width: 0;
+  gap: 5px;
+  box-sizing: border-box;
+  height: 36px;
   margin: 0;
-  padding: 0 8px;
+  padding: 0 6px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 0;
   background: transparent;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--dsw-alias-label-tertiary);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
+  font-weight: 400;
   line-height: 20px;
+  white-space: nowrap;
   cursor: pointer;
+}
+.dsh-recent-tab::after {
+  position: absolute;
+  right: 6px;
+  bottom: 0;
+  left: 6px;
+  height: 2px;
+  border-radius: 2px;
+  background: transparent;
+  content: '';
+  transition: background-color 160ms var(--ds-ease-in-out, ease);
 }
 .dsh-recent-tab:hover {
   color: var(--dsw-alias-label-primary);
 }
 .dsh-recent-tab[aria-selected="true"] {
-  background: var(--dsw-alias-bg-layer-1);
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);
   color: var(--dsw-alias-label-primary);
   font-weight: 500;
 }
+.dsh-recent-tab[aria-selected="true"]::after {
+  background: var(--dsw-alias-state-business-primary);
+}
 .dsh-recent-tab:focus-visible {
-  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-alias-state-business-primary);
   outline-offset: -2px;
 }
 .dsh-recent-tabcount {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  min-width: 17px;
-  height: 17px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 14%, transparent);
-  color: var(--dsw-alias-brand-primary);
+  color: var(--dsw-alias-label-tertiary);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  line-height: 17px;
+  font-weight: 400;
+  line-height: 16px;
 }
-.dsh-recent-tabpanel {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
+.dsh-recent-search {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--dsw-radius-sm, 6px);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+}
+.dsh-recent-search:hover {
+  background: var(--dsw-alias-interactive-bg-hover, color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent));
+}
+.dsh-recent-search:focus-visible {
+  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-alias-state-business-primary);
+  outline-offset: -2px;
 }
 .dsh-recent-scroll {
   flex: 1 1 auto;
   min-height: 0;
+  margin: 0 -6px 0 -4px;
+  padding: 0 1px 0 4px;
   overflow-x: hidden;
   overflow-y: auto;
   outline: none;
+  scrollbar-gutter: stable;
 }
 .dsh-recent-scroll:focus-visible {
-  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-alias-state-business-primary);
   outline-offset: -2px;
 }
 .dsh-recent-original {
   display: flex;
   flex: 1 1 auto;
+  width: 100%;
   min-width: 0;
   min-height: 0;
 }
@@ -162,12 +195,17 @@ window.__ModuleLoader__.load({
   min-width: 0;
   min-height: 0;
 }
+/* The sidebar tabs already name the view; keep the native toolbar's actions
+   but avoid repeating its section label below the tabs. */
+.dsh-recent-original [data-sidebar-workspace-header] > span:first-child {
+  display: none;
+}
 .dsh-recent-scontent {
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
   min-height: 100%;
-  padding: 2px 8px 16px;
+  padding: 0 0 16px;
 }
 .dsh-recent-scontent-state {
   flex: 1 1 auto;
@@ -175,72 +213,74 @@ window.__ModuleLoader__.load({
   justify-content: center;
 }
 .dsh-recent-group + .dsh-recent-group {
-  margin-top: 10px;
+  margin-top: 8px;
 }
 .dsh-recent-group-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   box-sizing: border-box;
-  min-height: 26px;
-  padding: 4px 6px 2px;
-  color: var(--dsw-alias-label-secondary);
-  font-size: 12px;
-  line-height: 18px;
-}
-.dsh-recent-group-count {
-  font-variant-numeric: tabular-nums;
-  opacity: 0.8;
+  min-height: 28px;
+  padding: 4px 8px 2px 11px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
 }
 .dsh-recent-rowlist {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .dsh-recent-srow {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
   box-sizing: border-box;
   width: 100%;
+  min-height: 48px;
   margin: 0;
-  padding: 6px;
+  padding: 6px calc(var(--dsh-sidebar-row-padding, 12px) - var(--dsh-sidebar-paint-inset, 3px));
   border: 0;
-  border-radius: 8px;
+  border-inline: var(--dsh-sidebar-paint-inset, 3px) solid transparent;
+  border-radius: var(--dsw-radius-lg, 12px);
   background: transparent;
-  color: inherit;
+  background-clip: padding-box;
+  color: var(--dsw-alias-label-primary);
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
 .dsh-recent-srow:hover {
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent);
-}
-.dsh-recent-srow:active {
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent);
+  background-color: var(--dsw-alias-interactive-bg-hover, color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent));
 }
 .dsh-recent-srow:focus-visible {
-  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-alias-state-business-primary);
   outline-offset: -2px;
+}
+.dsh-recent-sheading {
+  display: flex;
+  align-items: center;
+  min-width: 0;
 }
 .dsh-recent-sicon {
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
-  color: var(--dsw-alias-state-idle-primary);
+  width: 16px;
+  height: 20px;
+  color: var(--dsw-alias-label-tertiary);
 }
 .dsh-recent-sicon.running,
 .dsh-recent-sicon.unread,
 .dsh-recent-sstatus.running,
 .dsh-recent-sstatus.unread {
-  color: var(--dsw-alias-brand-primary);
+  color: var(--dsw-alias-state-business-primary);
 }
 .dsh-recent-sicon.pending,
 .dsh-recent-sstatus.pending {
@@ -271,19 +311,24 @@ window.__ModuleLoader__.load({
 @media (prefers-reduced-motion: reduce) {
   .dsh-recent-sspinner { animation: none; }
 }
-.dsh-recent-smain {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
 .dsh-recent-stitle {
+  flex: 1;
+  min-width: 0;
+  margin: 0 12px 0 var(--dsh-sidebar-label-gap, 6px);
   overflow: hidden;
   color: var(--dsw-alias-label-primary);
-  font-size: 13px;
-  line-height: 19px;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dsh-recent-stime {
+  flex: none;
+  margin-inline-end: -1px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 10px;
+  line-height: 16px;
   white-space: nowrap;
 }
 .dsh-recent-smeta {
@@ -291,10 +336,11 @@ window.__ModuleLoader__.load({
   align-items: center;
   gap: 4px;
   min-width: 0;
+  margin-left: calc(16px + var(--dsh-sidebar-label-gap, 6px));
   overflow: hidden;
-  color: var(--dsw-alias-label-secondary);
-  font-size: 11px;
-  line-height: 16px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  line-height: 17px;
   white-space: nowrap;
 }
 .dsh-recent-sws {
@@ -310,36 +356,33 @@ window.__ModuleLoader__.load({
   flex: none;
   opacity: 0.65;
 }
-.dsh-recent-smeta time {
-  flex: none;
-}
 .dsh-recent-sstate {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 24px 12px;
-  color: var(--dsw-alias-label-secondary);
+  gap: 8px;
+  padding: 0 12px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 13px;
+  line-height: 20px;
   text-align: center;
 }
 .dsh-recent-sstate-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  margin-bottom: 2px;
-  border-radius: 11px;
-  background: color-mix(in srgb, var(--dsw-alias-label-secondary) 9%, transparent);
+  margin-bottom: 4px;
+  color: var(--dsw-alias-label-caption, var(--dsw-alias-label-tertiary));
 }
 .dsh-recent-sstate strong {
-  color: var(--dsw-alias-label-primary);
+  color: var(--dsw-alias-label-secondary);
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 400;
   line-height: 20px;
 }
 .dsh-recent-sstate p {
   margin: 0;
+  color: var(--dsw-alias-label-tertiary);
   font-size: 12px;
   line-height: 18px;
 }
@@ -498,6 +541,22 @@ window.__ModuleLoader__.load({
       h('path', { d: 'M12 7.6V12l3 1.8' }));
     }
 
+    function SearchGlyph({ size }) {
+      return h('svg', {
+        viewBox: '0 0 24 24',
+        width: size,
+        height: size,
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: 1.8,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        'aria-hidden': true,
+      },
+      h('circle', { cx: 10.8, cy: 10.8, r: 6.8 }),
+      h('path', { d: 'm16 16 4.2 4.2' }));
+    }
+
     function Signal({ entry }) {
       const kind = signalKind(entry);
       if (kind === 'running') {
@@ -537,26 +596,26 @@ window.__ModuleLoader__.load({
           onClick: () => open(entry.id),
           title,
         },
-        h('span', { className: `dsh-recent-sicon ${kind}`, 'aria-hidden': true },
-          h(Signal, { entry })),
-        h('span', { className: 'dsh-recent-smain' },
+        h('span', { className: 'dsh-recent-sheading' },
+          h('span', { className: `dsh-recent-sicon ${kind}`, 'aria-hidden': true },
+            h(Signal, { entry })),
           h('span', { className: 'dsh-recent-stitle' }, title),
-          h('span', { className: 'dsh-recent-smeta' },
-            h('span', { className: 'dsh-recent-sws' }, workspace),
-            status && h(React.Fragment, null,
-              h('span', { className: 'dsh-recent-dotsep', 'aria-hidden': true }, '·'),
-              h('span', { className: `dsh-recent-sstatus ${kind}` }, status)),
+          h('time', {
+            className: 'dsh-recent-stime',
+            dateTime: new Date(entry.updatedAt).toISOString(),
+          }, relativeTime(now, entry.updatedAt, t))),
+        h('span', { className: 'dsh-recent-smeta' },
+          h('span', { className: 'dsh-recent-sws' }, workspace),
+          status && h(React.Fragment, null,
             h('span', { className: 'dsh-recent-dotsep', 'aria-hidden': true }, '·'),
-            h('time', { dateTime: new Date(entry.updatedAt).toISOString() },
-              relativeTime(now, entry.updatedAt, t))))));
+            h('span', { className: `dsh-recent-sstatus ${kind}` }, status)))));
     }
 
     function RecentGroup({ title, rows, now, t, open }) {
       if (rows.length === 0) return null;
       return h('section', { className: 'dsh-recent-group', 'aria-label': title },
         h('div', { className: 'dsh-recent-group-head' },
-          h('span', null, title),
-          h('span', { className: 'dsh-recent-group-count' }, String(rows.length))),
+          h('span', null, title)),
         h('ul', { className: 'dsh-recent-rowlist' },
           rows.map(entry => h(RecentRow, { key: entry.id, entry, now, t, open }))));
     }
@@ -630,12 +689,26 @@ window.__ModuleLoader__.load({
         const recentTabRef = React.useRef(null);
         const workspacesTabRef = React.useRef(null);
         const baseId = React.useId();
+        const [pendingSearch, setPendingSearch] = React.useState(false);
+
+        React.useEffect(() => {
+          if (!pendingSearch || view !== 'workspaces' || !props.wide) return undefined;
+          const frame = requestAnimationFrame(() => {
+            if (typeof props.requestSearch === 'function') props.requestSearch();
+            setPendingSearch(false);
+          });
+          return () => cancelAnimationFrame(frame);
+        }, [pendingSearch, view, props.wide, props.requestSearch]);
 
         if (!props.wide) return h(Original, props);
 
         const selectView = (next) => {
           setView(next);
           writeView(next);
+        };
+        const openSearch = () => {
+          setPendingSearch(true);
+          selectView('workspaces');
         };
         const onTabKeyDown = (event) => {
           let next;
@@ -668,6 +741,9 @@ window.__ModuleLoader__.load({
           h('div', { className: 'dsh-recent-shell' },
           h('div', {
             className: 'dsh-recent-tabs',
+          },
+          h('div', {
+            className: 'dsh-recent-tablist',
             role: 'tablist',
             'aria-label': t('tabs.label'),
             onKeyDown: onTabKeyDown,
@@ -681,6 +757,13 @@ window.__ModuleLoader__.load({
               t,
             })])),
           h('button', tabProps(workspacesTabId, view === 'workspaces', workspacesTabRef, t('tabs.workspaces')))),
+          view === 'recent' && h('button', {
+            type: 'button',
+            className: 'dsh-recent-search',
+            'aria-label': t('search'),
+            title: t('search'),
+            onClick: openSearch,
+          }, h(SearchGlyph, { size: 15 }))),
           view === 'recent'
             ? h('div', {
               className: 'dsh-recent-scroll',
