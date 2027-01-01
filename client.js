@@ -72,7 +72,7 @@ window.__ModuleLoader__.load({
   flex: 1 1 auto;
   flex-direction: column;
   box-sizing: border-box;
-  width: calc(100% + 16px);
+  width: 100%;
   height: 100%;
   min-width: 0;
   min-height: 0;
@@ -192,8 +192,15 @@ window.__ModuleLoader__.load({
 }
 .dsh-recent-original > * {
   flex: 1 1 auto;
+  width: 100%;
+  max-width: 100%;
   min-width: 0;
   min-height: 0;
+}
+.dsh-recent-original > * > [data-sidebar-workspace-header] {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-right: 0 !important;
 }
 /* The sidebar tabs already name the view; keep the native toolbar's actions
    but avoid repeating its section label below the tabs. */
