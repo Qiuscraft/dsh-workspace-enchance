@@ -33,6 +33,10 @@ window.__ModuleLoader__.load({
       'status.planReview': '计划待确认',
       'status.question': '等待回答',
       'status.pending': '等待你处理',
+      'status.compact.approval': '审批',
+      'status.compact.planReview': '计划',
+      'status.compact.question': '回答',
+      'status.compact.pending': '处理',
       'time.justNow': '刚刚',
       'time.minutesAgo': '{count} 分钟前',
       'time.hoursAgo': '{count} 小时前',
@@ -61,6 +65,10 @@ window.__ModuleLoader__.load({
       'status.planReview': 'Plan awaiting review',
       'status.question': 'Waiting for answer',
       'status.pending': 'Waiting for you',
+      'status.compact.approval': 'Approval',
+      'status.compact.planReview': 'Plan',
+      'status.compact.question': 'Answer',
+      'status.compact.pending': 'Action',
       'time.justNow': 'just now',
       'time.minutesAgo': '{count} min ago',
       'time.hoursAgo': '{count} hr ago',
@@ -248,23 +256,25 @@ window.__ModuleLoader__.load({
 }
 .dsh-recent-srow {
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 2px;
+  align-items: center;
+  gap: 0;
   box-sizing: border-box;
   width: 100%;
-  min-height: 48px;
+  height: 32px;
   margin: 0;
-  padding: 6px calc(var(--dsh-sidebar-row-padding, 12px) - var(--dsh-sidebar-paint-inset, 3px));
+  padding: 0 8px;
+  padding-inline-start: calc(var(--dsh-sidebar-row-padding, 12px) - var(--dsh-sidebar-paint-inset, 3px));
   border: 0;
   border-inline: var(--dsh-sidebar-paint-inset, 3px) solid transparent;
-  border-radius: var(--dsw-radius-lg, 12px);
+  border-radius: var(--dsw-radius-md, 12px);
   background: transparent;
   background-clip: padding-box;
   color: var(--dsw-alias-label-primary);
   font: inherit;
   text-align: left;
   cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
 }
 .dsh-recent-srow:hover {
   background-color: var(--dsw-alias-interactive-bg-hover, color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent));
@@ -279,6 +289,7 @@ window.__ModuleLoader__.load({
 }
 .dsh-recent-sheading {
   display: flex;
+  flex: 1;
   align-items: center;
   min-width: 0;
 }
@@ -292,17 +303,13 @@ window.__ModuleLoader__.load({
   color: var(--dsw-alias-label-tertiary);
 }
 .dsh-recent-sicon.running,
-.dsh-recent-sicon.unread,
-.dsh-recent-sstatus.running,
-.dsh-recent-sstatus.unread {
+.dsh-recent-sicon.unread {
   color: var(--dsw-alias-state-business-primary);
 }
-.dsh-recent-sicon.pending,
-.dsh-recent-sstatus.pending {
+.dsh-recent-sicon.pending {
   color: var(--dsw-alias-state-warn-primary);
 }
-.dsh-recent-sicon.error,
-.dsh-recent-sstatus.error {
+.dsh-recent-sicon.error {
   color: var(--dsw-alias-state-error-primary);
 }
 .dsh-recent-sdot {
@@ -350,8 +357,11 @@ window.__ModuleLoader__.load({
   display: none;
   flex: none;
   align-items: center;
-  gap: 0;
-  margin-left: 4px;
+  gap: 12px;
+  margin-left: 1px;
+}
+.dsh-recent-squick {
+  display: contents;
 }
 .dsh-recent-srow:hover .dsh-recent-stime,
 .dsh-recent-srow:focus-within .dsh-recent-stime,
@@ -371,30 +381,13 @@ window.__ModuleLoader__.load({
     display: inline-flex;
   }
 }
-.dsh-recent-smeta {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  margin-left: calc(16px + var(--dsh-sidebar-label-gap, 6px));
+.dsh-recent-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
   overflow: hidden;
-  color: var(--dsw-alias-label-tertiary);
-  font-size: 12px;
-  line-height: 17px;
+  clip: rect(0 0 0 0);
   white-space: nowrap;
-}
-.dsh-recent-sws {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.dsh-recent-sstatus {
-  flex: none;
-}
-.dsh-recent-dotsep {
-  flex: none;
-  opacity: 0.65;
 }
 .dsh-recent-sstate {
   display: flex;
@@ -455,6 +448,15 @@ window.__ModuleLoader__.load({
         case 'plan-review': return 'status.planReview';
         case 'question': return 'status.question';
         default: return 'status.pending';
+      }
+    }
+
+    function pendingCompactKey(key) {
+      switch (key) {
+        case 'approval': return 'status.compact.approval';
+        case 'plan-review': return 'status.compact.planReview';
+        case 'question': return 'status.compact.question';
+        default: return 'status.compact.pending';
       }
     }
 
@@ -642,6 +644,9 @@ window.__ModuleLoader__.load({
       const title = entry.title || t('untitled');
       const status = statusText(entry, t);
       const kind = signalKind(entry);
+      const pendingLabel = entry.pending ? t(pendingCompactKey(entry.pending)) : undefined;
+      const trailing = pendingLabel ?? relativeTime(now, entry.updatedAt, t);
+      const rowTitle = workspace ? `${title} · ${workspace}` : title;
       const target = {
         kind: 'session',
         value: { sessionId: entry.id, displayTitle: title },
@@ -660,7 +665,7 @@ window.__ModuleLoader__.load({
           role: 'treeitem',
           className: `dsh-recent-srow${entry.selected ? ' selected' : ''}${menuOpen ? ' menuOpen' : ''}`,
           'aria-selected': entry.selected,
-          title,
+          title: rowTitle,
           onClick: () => open(entry.id),
           ...triggerProps,
         },
@@ -668,10 +673,12 @@ window.__ModuleLoader__.load({
           h('span', { className: `dsh-recent-sicon ${kind}`, 'aria-hidden': true },
             h(Signal, { entry })),
           h('span', { className: 'dsh-recent-stitle' }, title),
-          h('time', {
-            className: 'dsh-recent-stime',
-            dateTime: new Date(entry.updatedAt).toISOString(),
-          }, relativeTime(now, entry.updatedAt, t)),
+          entry.pending
+            ? h('span', { className: 'dsh-recent-stime' }, trailing)
+            : h('time', {
+              className: 'dsh-recent-stime',
+              dateTime: new Date(entry.updatedAt).toISOString(),
+            }, trailing),
           h('span', { className: 'dsh-recent-sactions', onClick: event => event.stopPropagation() },
             renderFactorySlot('contextMenu.button', {
               target,
@@ -679,15 +686,13 @@ window.__ModuleLoader__.load({
               size: 'row',
               opener: menuOpener,
             }),
-            renderSlot('sidebar.workspaces.session.row.action', {
-              sessionId: entry.id,
-              displayTitle: title,
-            }))),
-        h('span', { className: 'dsh-recent-smeta' },
-          h('span', { className: 'dsh-recent-sws' }, workspace),
-          status && h(React.Fragment, null,
-            h('span', { className: 'dsh-recent-dotsep', 'aria-hidden': true }, '·'),
-            h('span', { className: `dsh-recent-sstatus ${kind}` }, status)))));
+            h('span', { className: 'dsh-recent-squick' },
+              renderSlot('sidebar.workspaces.session.row.action', {
+                sessionId: entry.id,
+                displayTitle: title,
+              })))),
+        h('span', { className: 'dsh-recent-sr' },
+          status ? `${workspace} · ${status}` : workspace)));
     }
 
     function RecentGroup({

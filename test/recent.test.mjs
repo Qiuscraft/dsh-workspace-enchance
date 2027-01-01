@@ -8,7 +8,7 @@ const marker = '    return {\n      inject:';
 assert.ok(source.includes(marker), 'client factory return marker is missing');
 const instrumented = source.replace(
   marker,
-  '    globalThis.__recentTest = { collect, pendingKey, pendingLabelKey, signalKind, relativeTime };\n' + marker,
+  '    globalThis.__recentTest = { collect, pendingKey, pendingLabelKey, pendingCompactKey, signalKind, relativeTime };\n' + marker,
 );
 
 let factory;
@@ -23,7 +23,7 @@ const sandbox = {
 };
 vm.runInNewContext(instrumented, sandbox);
 factory(() => ({}));
-const { collect, pendingKey, signalKind, relativeTime } = sandbox.__recentTest;
+const { collect, pendingKey, pendingCompactKey, signalKind, relativeTime } = sandbox.__recentTest;
 
 const NOW = 1_800_000_000_000;
 const HOUR = 60 * 60 * 1000;
@@ -124,6 +124,13 @@ test('maps pending interaction kinds and derives presentation state', () => {
   assert.equal(signalKind({ pending: null, running: false, unread: true, failed: true }), 'error');
   assert.equal(signalKind({ pending: null, running: false, unread: true, failed: false }), 'unread');
   assert.equal(signalKind({ pending: null, running: false, unread: false }), 'idle');
+});
+
+test('maps pending interactions to compact trailing labels', () => {
+  assert.equal(pendingCompactKey('approval'), 'status.compact.approval');
+  assert.equal(pendingCompactKey('plan-review'), 'status.compact.planReview');
+  assert.equal(pendingCompactKey('question'), 'status.compact.question');
+  assert.equal(pendingCompactKey('other'), 'status.compact.pending');
 });
 
 test('formats relative activity time', () => {
