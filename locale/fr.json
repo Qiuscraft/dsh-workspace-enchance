@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Sessions récentes",
+    "description": "Ajoute une entrée « Récents » dans la barre latérale pour regrouper les sessions non lues, en cours et actives depuis moins de 24 heures, tous espaces de travail confondus."
+  }
+}
