@@ -22,6 +22,7 @@ window.__ModuleLoader__.load({
       'section.attention': '需要处理',
       'section.recent': '24 小时内',
       'badge': '{count} 个会话需要处理',
+      'row.actions': '会话“{name}”的操作',
       'loading': '正在加载会话…',
       'empty.title': '最近没有需要关注的会话',
       'empty.body': '未读、执行中和 24 小时内聊过的会话会显示在这里。',
@@ -49,6 +50,7 @@ window.__ModuleLoader__.load({
       'section.attention': 'Needs attention',
       'section.recent': 'Last 24 hours',
       'badge': '{count} sessions need attention',
+      'row.actions': 'Actions for session “{name}”',
       'loading': 'Loading sessions…',
       'empty.title': 'Nothing needs attention right now',
       'empty.body': 'Unread, running, and sessions active in the last 24 hours appear here.',
@@ -267,6 +269,10 @@ window.__ModuleLoader__.load({
 .dsh-recent-srow:hover {
   background-color: var(--dsw-alias-interactive-bg-hover, color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent));
 }
+.dsh-recent-srow.selected,
+.dsh-recent-srow.menuOpen {
+  background-color: var(--dsw-alias-interactive-bg-hover, color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent));
+}
 .dsh-recent-srow:focus-visible {
   outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-alias-state-business-primary);
   outline-offset: -2px;
@@ -339,6 +345,31 @@ window.__ModuleLoader__.load({
   font-size: 10px;
   line-height: 16px;
   white-space: nowrap;
+}
+.dsh-recent-sactions {
+  display: none;
+  flex: none;
+  align-items: center;
+  gap: 0;
+  margin-left: 4px;
+}
+.dsh-recent-srow:hover .dsh-recent-stime,
+.dsh-recent-srow:focus-within .dsh-recent-stime,
+.dsh-recent-srow.menuOpen .dsh-recent-stime {
+  display: none;
+}
+.dsh-recent-srow:hover .dsh-recent-sactions,
+.dsh-recent-srow:focus-within .dsh-recent-sactions,
+.dsh-recent-srow.menuOpen .dsh-recent-sactions {
+  display: inline-flex;
+}
+@media (hover: none) {
+  .dsh-recent-srow .dsh-recent-stime {
+    display: none;
+  }
+  .dsh-recent-sactions {
+    display: inline-flex;
+  }
 }
 .dsh-recent-smeta {
   display: flex;
@@ -439,7 +470,13 @@ window.__ModuleLoader__.load({
     // Build the cross-workspace rows from shared snapshots. Hidden rows follow
     // the same rules as the built-in Workspace browser: no subagent/side rows,
     // no archived rows, and no blank rows unless they carry real activity.
-    function collect(list, workspaces, statuses, now, defaultWorkspaceName = 'default-workspace') {
+    function collect(
+      list, workspaces, statuses, now,
+      defaultWorkspaceName = 'default-workspace', showCurrent = false,
+    ) {
+      const currentId = showCurrent
+        ? list.ids.find(sessionId => (list.byId[sessionId]?.retainedBy?.mainView ?? 0) > 0)
+        : undefined;
       const titles = new Map();
       for (const workspace of workspaces.items) {
         const storedTitle = typeof workspace.title === 'string' ? workspace.title.trim() : '';
@@ -477,6 +514,7 @@ window.__ModuleLoader__.load({
           pending,
           pendingLabelKey: pending ? pendingLabelKey(pending) : null,
           attention,
+          selected: sessionId === currentId,
         });
       }
       const byPriority = (a, b) => {
@@ -594,17 +632,37 @@ window.__ModuleLoader__.load({
       return h(ClockGlyph, { size: 15 });
     }
 
-    function RecentRow({ entry, now, t, open }) {
+    function RecentRow({
+      entry, now, t, open, renderFactorySlot, renderSlot, useContextMenu, useContextMenuOpener,
+    }) {
+      const { getTriggerProps } = useContextMenu();
+      const menuOpener = React.useId();
+      const menuOpen = useContextMenuOpener(opener => opener === menuOpener);
       const workspace = entry.workspace || t('workspace.ungrouped');
       const title = entry.title || t('untitled');
       const status = statusText(entry, t);
       const kind = signalKind(entry);
-      return h('li', null,
-        h('button', {
-          type: 'button',
-          className: 'dsh-recent-srow',
-          onClick: () => open(entry.id),
+      const target = {
+        kind: 'session',
+        value: { sessionId: entry.id, displayTitle: title },
+      };
+      const triggerProps = getTriggerProps(target, {
+        onKeyDown: (event) => {
+          if (event.target !== event.currentTarget) return;
+          if (event.key !== 'Enter' && event.key !== ' ') return;
+          if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+          event.preventDefault();
+          open(entry.id);
+        },
+      }, menuOpener);
+      return h('li', { role: 'none' },
+        h('div', {
+          role: 'treeitem',
+          className: `dsh-recent-srow${entry.selected ? ' selected' : ''}${menuOpen ? ' menuOpen' : ''}`,
+          'aria-selected': entry.selected,
           title,
+          onClick: () => open(entry.id),
+          ...triggerProps,
         },
         h('span', { className: 'dsh-recent-sheading' },
           h('span', { className: `dsh-recent-sicon ${kind}`, 'aria-hidden': true },
@@ -613,7 +671,18 @@ window.__ModuleLoader__.load({
           h('time', {
             className: 'dsh-recent-stime',
             dateTime: new Date(entry.updatedAt).toISOString(),
-          }, relativeTime(now, entry.updatedAt, t))),
+          }, relativeTime(now, entry.updatedAt, t)),
+          h('span', { className: 'dsh-recent-sactions', onClick: event => event.stopPropagation() },
+            renderFactorySlot('contextMenu.button', {
+              target,
+              label: t('row.actions', { name: title }),
+              size: 'row',
+              opener: menuOpener,
+            }),
+            renderSlot('sidebar.workspaces.session.row.action', {
+              sessionId: entry.id,
+              displayTitle: title,
+            }))),
         h('span', { className: 'dsh-recent-smeta' },
           h('span', { className: 'dsh-recent-sws' }, workspace),
           status && h(React.Fragment, null,
@@ -621,19 +690,27 @@ window.__ModuleLoader__.load({
             h('span', { className: `dsh-recent-sstatus ${kind}` }, status)))));
     }
 
-    function RecentGroup({ title, rows, now, t, open }) {
+    function RecentGroup({
+      title, rows, now, t, open, renderFactorySlot, renderSlot, useContextMenu, useContextMenuOpener,
+    }) {
       if (rows.length === 0) return null;
       return h('section', { className: 'dsh-recent-group', 'aria-label': title },
         h('div', { className: 'dsh-recent-group-head' },
           h('span', null, title)),
-        h('ul', { className: 'dsh-recent-rowlist' },
-          rows.map(entry => h(RecentRow, { key: entry.id, entry, now, t, open }))));
+        h('ul', { className: 'dsh-recent-rowlist', role: 'tree', 'aria-label': title },
+          rows.map(entry => h(RecentRow, {
+            key: entry.id, entry, now, t, open, renderFactorySlot, renderSlot, useContextMenu, useContextMenuOpener,
+          }))));
     }
 
-    function RecentList({ useSessions, useWorkspaces, useSessionStatus, open, t }) {
+    function RecentList({
+      useSessions, useWorkspaces, useSessionStatus, usePanelInfo, open, t,
+      renderFactorySlot, renderSlot, useContextMenu, useContextMenuOpener,
+    }) {
       const list = useSessions(state => state);
       const workspaces = useWorkspaces(state => state);
       const statuses = useSessionStatus(state => state);
+      const showCurrent = usePanelInfo(info => info.activePanelId === null);
       const [now, setNow] = React.useState(() => Date.now());
 
       React.useEffect(() => {
@@ -643,8 +720,8 @@ window.__ModuleLoader__.load({
 
       const defaultWorkspaceName = t('workspace.defaultName');
       const grouped = React.useMemo(
-        () => collect(list, workspaces, statuses, now, defaultWorkspaceName),
-        [list, workspaces, statuses, now, defaultWorkspaceName],
+        () => collect(list, workspaces, statuses, now, defaultWorkspaceName, showCurrent),
+        [list, workspaces, statuses, now, defaultWorkspaceName, showCurrent],
       );
       const empty = grouped.attention.length === 0 && grouped.recent.length === 0;
       if (empty) {
@@ -657,8 +734,14 @@ window.__ModuleLoader__.load({
               h('p', null, t('empty.body'))));
       }
       return h('div', { className: 'dsh-recent-scontent' },
-        h(RecentGroup, { title: t('section.attention'), rows: grouped.attention, now, t, open }),
-        h(RecentGroup, { title: t('section.recent'), rows: grouped.recent, now, t, open }));
+        h(RecentGroup, {
+          title: t('section.attention'), rows: grouped.attention, now, t, open,
+          renderFactorySlot, renderSlot, useContextMenu, useContextMenuOpener,
+        }),
+        h(RecentGroup, {
+          title: t('section.recent'), rows: grouped.recent, now, t, open,
+          renderFactorySlot, renderSlot, useContextMenu, useContextMenuOpener,
+        }));
     }
 
     function AttentionBadge({ useSessions, useWorkspaces, useSessionStatus, t }) {
@@ -788,7 +871,12 @@ window.__ModuleLoader__.load({
               useSessions: props.useSessions,
               useWorkspaces: props.useWorkspaces,
               useSessionStatus: props.useSessionStatus,
+              usePanelInfo: props.usePanelInfo,
               open: props.open,
+              renderFactorySlot: props.renderFactorySlot,
+              renderSlot: props.renderSlot,
+              useContextMenu: props.useContextMenu,
+              useContextMenuOpener: props.useContextMenuOpener,
               t,
             }))
             : h('div', {

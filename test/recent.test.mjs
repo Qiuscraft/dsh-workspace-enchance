@@ -153,3 +153,16 @@ test('localizes the automatic default workspace title', () => {
   );
   assert.equal(result.recent[0].workspace, 'Default workspace');
 });
+
+test('marks the main-view session only while the conversation is showing', () => {
+  const rows = [
+    summary('current', { retainedBy: { mainView: 1 } }),
+    summary('other'),
+  ];
+  const workspaces = { items: [], archivedSessionIds: [] };
+  const hidden = collect(listOf(rows), workspaces, new Map(), NOW, 'Default workspace', false);
+  assert.equal(hidden.recent.every(row => row.selected === false), true);
+  const shown = collect(listOf(rows), workspaces, new Map(), NOW, 'Default workspace', true);
+  assert.equal(shown.recent.find(row => row.id === 'current').selected, true);
+  assert.equal(shown.recent.find(row => row.id === 'other').selected, false);
+});
